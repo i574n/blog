@@ -15,27 +15,24 @@
         blurb = "A sample post that renders every block the blog engine has."
         blocks =
             [
-                post.Paragraph (
+                post.para (
                     "This post exercises the engine: every block kind appears at least once, and a test fails when "
                     ^^ "one is missing."
                 )
-                post.Heading "Text"
-                post.Paragraph "Paragraphs escape their text, so <tags> & ampersands print as written."
-                post.Note "A note renders as an aside."
-                post.Heading "Code"
-                post.Code ("spiral", "inl twice f x = f (f x)\ntwice ((+) 1i32) 40i32")
-                post.Terminal ("pwsh scripts/build.ps1", "BLOG-OK blog/engine")
-                post.Heading "Data"
-                post.Table (
-                    [ "Block"; "Renders as" ],
-                    [
-                        [ "Heading"; "an h2 with a section anchor and a table of contents entry" ]
-                        [ "Table"; "a table with a head row and escaped cells" ]
-                    ]
-                )
-                post.Rule
-                post.Heading "Conclusion"
-                post.Paragraph "Real posts live in the repositories they describe; this one only shows the machinery."
+                post.heading "Text"
+                post.para "Paragraphs escape their text, so <tags> & ampersands print as written."
+                post.note "A note renders as an aside."
+                post.heading "Code"
+                post.code "spiral" "inl twice f x = f (f x)\ntwice ((+) 1i32) 40i32"
+                post.terminal "pwsh scripts/build.ps1" "BLOG-OK blog/engine"
+                post.heading "Data"
+                post.data_table [ "Block"; "Renders as" ] [
+                    [ "Heading"; "an h2 with a section anchor and a table of contents entry" ]
+                    [ "Table"; "a table with a head row and escaped cells" ]
+                ]
+                post.rule ()
+                post.heading "Conclusion"
+                post.para "Real posts live in the repositories they describe; this one only shows the machinery."
             ]
     }
 
@@ -46,26 +43,16 @@
         title = "Engine Release Notes"
         kind = page.Release
         blurb = "A sample release entry, so the Releases tab has content."
-        blocks = [ post.Paragraph "Release entries share the article layout and get a Release label in the index." ]
+        blocks = [ post.para "Release entries share the article layout and get a Release label in the index." ]
     }
 
 := entries () : list page.entry =
     [ article (); release () ]
 
-:= block_tag (b : post.block) : string =
-    ?= b ?|
-    | post.Heading _ => "heading"
-    | post.Paragraph _ => "paragraph"
-    | post.Code _ => "code"
-    | post.Terminal _ => "terminal"
-    | post.Table _ => "table"
-    | post.Note _ => "note"
-    | post.Rule => "rule"
-
-:= ^ tags (blocks : list post.block) : string =
+:= ^ tags (blocks : list post.post_block) : string =
     ?= blocks ?|
     | [] => ""
-    | b :: rest => " " ++# block_tag b ++# tags rest
+    | b :: rest => " " ++# post.block_tag b ++# tags rest
 
 := ^ all_present (present : string) (wanted : list string) : bool =
     ?= wanted ?|

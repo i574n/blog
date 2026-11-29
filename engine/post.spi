@@ -1,64 +1,116 @@
 ///- --package ..
 :< sm'_operators
 :< engine
+:< markup
+:< doc_blocks
+:< doc_inline
+:< doc_render
 
 :# post static =
     :< testing
 
-:| block =
-    | Heading : string
-    | Paragraph : string
-    | Code : string * string
+:| post_block =
+    | Core : block
     | Terminal : string * string
-    | Table : list string * list (list string)
     | Note : string
-    | Rule
 
-:= ^ cells (tag : string) (row : list string) : string =
+:= heading (text : string) : post_block = Core (Heading (H2, [ Text text ]))
+
+:= para (text : string) : post_block = Core (Paragraph [ Text text ])
+
+:= code (language : string) (text : string) : post_block = Core (CodeBlock (language, sm'.split_list "\n" text))
+
+:= ^ text_cells (row : list string) : list (list inline) =
+    ?= row ?|
+    | [] => []
+    | cell :: rest => [ Text cell ] :: text_cells rest
+
+:= ^ text_rows (rows : list (list string)) : list (list (list inline)) =
+    ?= rows ?|
+    | [] => []
+    | row :: rest => text_cells row :: text_rows rest
+
+:= ^ no_align (row : list string) : list align =
+    ?= row ?|
+    | [] => []
+    | _ :: rest => AlignNone :: no_align rest
+
+:= data_table (head : list string) (rows : list (list string)) : post_block = Core (Table (no_align head, text_cells head, text_rows rows))
+
+:= rule () : post_block = Core Rule
+
+:= terminal (command : string) (output : string) : post_block = Terminal (command, output)
+
+:= note (text : string) : post_block = Note text
+
+:= inlines_text (xs : list inline) : string = markup_text (inlines_html xs)
+
+:= ^ cells (tag : string) (row : list (list inline)) : string =
     ?= row ?|
     | [] => ""
-    | cell :: rest => "<" ++# tag ++# ">" ++# html.escape cell ++# "</" ++# tag ++# ">" ++# cells tag rest
+    | cell :: rest => "<" ++# tag ++# ">" ++# inlines_text cell ++# "</" ++# tag ++# ">" ++# cells tag rest
 
-:= ^ body_rows (rows : list (list string)) : string =
+:= ^ body_rows (rows : list (list (list inline))) : string =
     ?= rows ?|
     | [] => ""
     | row :: rest => "<tr>" ++# cells "td" row ++# "</tr>" ++# body_rows rest
 
-:= render_block (b : block) : string =
+:= render_core (b : block) : string =
     ?= b ?|
-    | Heading text => "<h2>" ++# html.escape text ++# "</h2>"
-    | Paragraph text => "<p>" ++# html.escape text ++# "</p>"
-    | Code (language, text) =>
+    | Heading (l, xs) => "<" ++# level_tag l ++# ">" ++# inlines_text xs ++# "</" ++# level_tag l ++# ">"
+    | Paragraph xs => "<p>" ++# inlines_text xs ++# "</p>"
+    | CodeBlock (language, lines) =>
         := opening = "<pre><code class=\"language-" ++# html.escape language
         := closing = "\">"
-        (opening ++# closing) ++# (html.escape text ++# "</code></pre>")
+        (opening ++# closing) ++# (html.escape (sm'.concat_list "\n" lines) ++# "</code></pre>")
+    | Table (_, head, rows) =>
+        "<table><thead><tr>" ++# cells "th" head ++# "</tr></thead><tbody>" ++# body_rows rows ++# "</tbody></table>"
+    | Rule => "<hr class=\"section-rule\">"
+    | other => markup_text (to_html other)
+
+:= render_block (b : post_block) : string =
+    ?= b ?|
+    | Core c => render_core c
     | Terminal (command, output) =>
         "<pre class=\"terminal\"><code><span class=\"prompt\">$ </span>"
         ++# html.escape command
         ++# "\n"
         ++# html.escape output
         ++# "</code></pre>"
-    | Table (head, rows) =>
-        "<table><thead><tr>" ++# cells "th" head ++# "</tr></thead><tbody>" ++# body_rows rows ++# "</tbody></table>"
     | Note text => "<aside class=\"note\">" ++# html.escape text ++# "</aside>"
-    | Rule => "<hr class=\"section-rule\">"
+
+:= heading_inlines (b : post_block) : option (list inline) =
+    ?= b ?|
+    | Core (Heading (_, xs)) => Some xs
+    | _ => None
+
+:= block_tag (b : post_block) : string =
+    ?= b ?|
+    | Core (Heading _) => "heading"
+    | Core (Paragraph _) => "paragraph"
+    | Core (CodeBlock _) => "code"
+    | Core (Table _) => "table"
+    | Core Rule => "rule"
+    | Core _ => "core"
+    | Terminal _ => "terminal"
+    | Note _ => "note"
 
 ///> zig
 :# a_heading_is_escaped =
-    render_block (Heading "Async & DNS") |> _assert_eq "<h2>Async &amp; DNS</h2>"
+    render_block (heading "Async & DNS") |> _assert_eq "<h2>Async &amp; DNS</h2>"
 
 ///> zig
 :# code_keeps_its_language =
-    render_block (Code ("spiral", "inl x = 1 < 2"))
+    render_block (code "spiral" "inl x = 1 < 2")
     |> _assert_eq "<pre><code class=\"language-spiral\">inl x = 1 &lt; 2</code></pre>"
 
 ///> zig
 :# a_rule_separates_sections =
-    render_block Rule |> _assert_eq "<hr class=\"section-rule\">"
+    render_block (rule ()) |> _assert_eq "<hr class=\"section-rule\">"
 
 ///> zig
 :# a_terminal_block_shows_the_command_and_its_output =
-    render_block (Terminal ("hyperfine 'spiral build'", "Time (mean): 1.2 s"))
+    render_block (terminal "hyperfine 'spiral build'" "Time (mean): 1.2 s")
     |> _assert_eq (
         "<pre class=\"terminal\"><code><span class=\"prompt\">$ </span>hyperfine 'spiral build'\n"
         ^^ "Time (mean): 1.2 s</code></pre>"
@@ -66,7 +118,7 @@
 
 ///> zig
 :# a_table_has_a_head_and_escaped_cells =
-    render_block (Table ([ "Backend"; "Rows" ], [ [ "C"; "< 500" ] ]))
+    render_block (data_table [ "Backend"; "Rows" ] [ [ "C"; "< 500" ] ])
     |> _assert_eq (
         "<table><thead><tr><th>Backend</th><th>Rows</th></tr></thead><tbody><tr><td>C</td><td>&lt; "
         ^^ "500</td></tr></tbody></table>"
@@ -74,5 +126,10 @@
 
 ///> zig
 :# a_note_is_an_aside =
-    render_block (Note "Numbers are from one laptop.")
+    render_block (note "Numbers are from one laptop.")
     |> _assert_eq "<aside class=\"note\">Numbers are from one laptop.</aside>"
+
+///> zig
+:# multi_line_code_round_trips_through_the_lib_lines =
+    render_block (code "spiral" "inl twice f x = f (f x)\ntwice ((+) 1i32) 40i32")
+    |> _assert_eq "<pre><code class=\"language-spiral\">inl twice f x = f (f x)\ntwice ((+) 1i32) 40i32</code></pre>"
