@@ -19,7 +19,7 @@
         kind : kind
         authors : list author
         blurb : string
-        blocks : list post.post_block
+        blocks : list post::post_block
     }
 
 := kind_label (k : kind) : string =
@@ -30,39 +30,45 @@
 := ^ join_names (authors : list author) : string =
     ?= authors ?|
     | [] => ""
-    | [ a ] => html.escape a.name
-    | a :: rest => html.escape a.name ++# ", " ++# join_names rest
+    | [ a ] => html::escape a::name
+    | a :: rest => html::escape a::name ++# ", " ++# join_names rest
 
-:= ^ render_blocks (section : i32) (blocks : list post.post_block) : string =
+:= ^ render_blocks (section : i32) (blocks : list post::post_block) : string =
     ?= blocks ?|
     | [] => ""
     | b :: rest =>
-        ?= post.heading_inlines b ?|
-        | Some xs => "<h2 id=\"section-" ++#? section ++# "\">" ++# post.inlines_text xs ++# "</h2>" ++# render_blocks (section + 1) rest
-        | None => post.render_block b ++# render_blocks section rest
+        ?= post::heading_inlines b ?|
+        | Some xs =>
+            "<h2 id=\"section-"
+            ++#? section
+            ++# "\">"
+            ++# post::inlines_text xs
+            ++# "</h2>"
+            ++# render_blocks (section + 1) rest
+        | None => post::render_block b ++# render_blocks section rest
 
-:= ^ toc_items (section : i32) (blocks : list post.post_block) : string =
+:= ^ toc_items (section : i32) (blocks : list post::post_block) : string =
     ?= blocks ?|
     | [] => ""
     | b :: rest =>
-        ?= post.heading_inlines b ?|
+        ?= post::heading_inlines b ?|
         | Some xs =>
             "<li><a href=\"#section-"
             ++#? section
             ++# "\">"
-            ++# post.inlines_text xs
+            ++# post::inlines_text xs
             ++# "</a></li>"
             ++# toc_items (section + 1) rest
         | None => toc_items section rest
 
-:= table_of_contents (blocks : list post.post_block) : string =
+:= table_of_contents (blocks : list post::post_block) : string =
     := items = toc_items 1 blocks
     ? items = "" ?> "" |: "<nav class=\"toc\"><p>On this page</p><ol>" ++# items ++# "</ol></nav>"
 
 := render_entry (e : entry) : string =
-    "<article><h1 class=\"post-title\">" ++# html.escape e.title ++# "</h1>"
-    ++# "<p class=\"byline\">" ++# join_names e.authors ++# " &middot; " ++# html.escape e.date ++# "</p>"
-    ++# table_of_contents e.blocks ++# render_blocks 1 e.blocks ++# "</article>"
+    "<article><h1 class=\"post-title\">" ++# html::escape e::title ++# "</h1>"
+    ++# "<p class=\"byline\">" ++# join_names e::authors ++# " &middot; " ++# html::escape e::date ++# "</p>"
+    ++# table_of_contents e::blocks ++# render_blocks 1 e::blocks ++# "</article>"
 
 := sample () : entry =
     {
@@ -72,7 +78,7 @@
         kind = Article
         authors = [ { name = "i574n"; handle = "i574n" } ]
         blurb = "A fixture for the engine's own tests."
-        blocks = [ post.heading "The Matrix"; post.rule () ]
+        blocks = [ post::heading "The Matrix"; post::rule () ]
     }
 
 ///> zig
@@ -81,17 +87,17 @@
 
 ///> zig
 :# the_byline_lists_authors_and_date =
-    render_entry (sample ()) |> sm'.contains "<p class=\"byline\">i574n &middot; 2026-10-17</p>" |> _assert_eq !+
+    render_entry (sample ()) |> sm'::contains "<p class=\"byline\">i574n &middot; 2026-10-17</p>" |> _assert_eq !+
 
 ///> zig
 :# blocks_render_in_order =
     render_entry (sample ())
-    |> sm'.contains "<h2 id=\"section-1\">The Matrix</h2><hr class=\"section-rule\">"
+    |> sm'::contains "<h2 id=\"section-1\">The Matrix</h2><hr class=\"section-rule\">"
     |> _assert_eq !+
 
 ///> zig
 :# the_table_of_contents_links_every_heading =
-    table_of_contents [ post.heading "A"; post.para "x"; post.heading "B" ]
+    table_of_contents [ post::heading "A"; post::para "x"; post::heading "B" ]
     |> _assert_eq (
         "<nav class=\"toc\"><p>On this page</p><ol><li><a href=\"#section-1\">A</a></li><li><a "
         ^^ "href=\"#section-2\">B</a></li></ol></nav>"
@@ -99,4 +105,4 @@
 
 ///> zig
 :# a_post_without_headings_has_no_table_of_contents =
-    table_of_contents [ post.para "x" ] |> _assert_eq ""
+    table_of_contents [ post::para "x" ] |> _assert_eq ""

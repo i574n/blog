@@ -18,7 +18,7 @@
 
 := para (text : string) : post_block = Core (Paragraph [ Text text ])
 
-:= code (language : string) (text : string) : post_block = Core (CodeBlock (language, sm'.split_list "\n" text))
+:= code (language : string) (text : string) : post_block = Core (CodeBlock (language, sm'::split_list "\n" text))
 
 := ^ text_cells (row : list string) : list (list inline) =
     ?= row ?|
@@ -35,7 +35,8 @@
     | [] => []
     | _ :: rest => AlignNone :: no_align rest
 
-:= data_table (head : list string) (rows : list (list string)) : post_block = Core (Table (no_align head, text_cells head, text_rows rows))
+:= data_table (head : list string) (rows : list (list string)) : post_block =
+    Core (Table (no_align head, text_cells head, text_rows rows))
 
 := rule () : post_block = Core Rule
 
@@ -60,9 +61,9 @@
     | Heading (l, xs) => "<" ++# level_tag l ++# ">" ++# inlines_text xs ++# "</" ++# level_tag l ++# ">"
     | Paragraph xs => "<p>" ++# inlines_text xs ++# "</p>"
     | CodeBlock (language, lines) =>
-        := opening = "<pre><code class=\"language-" ++# html.escape language
+        := opening = "<pre><code class=\"language-" ++# html::escape language
         := closing = "\">"
-        (opening ++# closing) ++# (html.escape (sm'.concat_list "\n" lines) ++# "</code></pre>")
+        (opening ++# closing) ++# (html::escape (sm'::concat_list "\n" lines) ++# "</code></pre>")
     | Table (_, head, rows) =>
         "<table><thead><tr>" ++# cells "th" head ++# "</tr></thead><tbody>" ++# body_rows rows ++# "</tbody></table>"
     | Rule => "<hr class=\"section-rule\">"
@@ -73,11 +74,11 @@
     | Core c => render_core c
     | Terminal (command, output) =>
         "<pre class=\"terminal\"><code><span class=\"prompt\">$ </span>"
-        ++# html.escape command
+        ++# html::escape command
         ++# "\n"
-        ++# html.escape output
+        ++# html::escape output
         ++# "</code></pre>"
-    | Note text => "<aside class=\"note\">" ++# html.escape text ++# "</aside>"
+    | Note text => "<aside class=\"note\">" ++# html::escape text ++# "</aside>"
 
 := heading_inlines (b : post_block) : option (list inline) =
     ?= b ?|

@@ -2,7 +2,7 @@
 :# html static =
     :< testing
 
-:= escape (text : string) : string = markup.escape text |> markup.markup_text
+:= escape (text : string) : string = markup::escape text |> markup::markup_text
 
 ///> zig
 :# escape_keeps_markup_out_of_text =

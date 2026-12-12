@@ -31,4 +31,4 @@
 
 ///> zig
 :# the_stylesheet_defines_the_palette =
-    css () |> sm'.starts_with ":root { --ink:" |> _assert_eq !+
+    css () |> sm'::starts_with ":root { --ink:" |> _assert_eq !+
