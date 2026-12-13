@@ -1,33 +1,90 @@
 ///- --package ..
+:< sm'_operators
+
 :# style static =
     :< testing
 
+:= decl (property : string) (value : string) : string =
+    property ++# ": " ++# value ++# ";"
+
+:= css_rule (selector : string) (declarations : list string) : string =
+    selector ++# " { " ++# sm'::concat_list " " declarations ++# " }"
+
+:= palette () : list string =
+    [
+        decl "--ink" "#1d1b2e"
+        decl "--paper" "#faf8f2"
+        decl "--accent" "#6b4fd8"
+        decl "--muted" "#6f6a80"
+        decl "--rule" "#e4dfd2"
+    ]
+
+:= layout () : list string =
+    [
+        css_rule ":root" (palette ())
+        css_rule "*" [ decl "box-sizing" "border-box" ]
+        css_rule "body" [
+            decl "margin" "0"; decl "background" "var(--paper)"; decl "color" "var(--ink)"
+            decl "font" "17px/1.65 system-ui, sans-serif"
+        ]
+        css_rule "header" [ decl "padding" "18px 24px"; decl "border-bottom" "1px solid var(--rule)" ]
+        css_rule "header .home" [ decl "color" "var(--ink)"; decl "font-weight" "700"; decl "text-decoration" "none" ]
+        css_rule "main" [ decl "max-width" "760px"; decl "margin" "0 auto"; decl "padding" "32px 24px 80px" ]
+    ]
+
+:= index_rules () : list string =
+    [
+        css_rule ".tabs" [ decl "display" "flex"; decl "gap" "20px"; decl "margin-bottom" "28px" ]
+        css_rule ".tabs a" [ decl "color" "var(--muted)"; decl "text-decoration" "none" ]
+        css_rule ".featured" [
+            decl "border" "1px solid var(--rule)"; decl "border-radius" "12px"; decl "padding" "20px"
+            decl "margin-bottom" "36px"
+        ]
+        css_rule ".badge" [
+            decl "color" "var(--accent)"; decl "font-size" "13px"; decl "font-weight" "700"
+            decl "text-transform" "uppercase"
+        ]
+        css_rule ".year" [
+            decl "font-size" "15px"; decl "color" "var(--muted)"; decl "border-bottom" "1px solid var(--rule)"
+            decl "padding-bottom" "6px"
+        ]
+        css_rule "ul" [ decl "list-style" "none"; decl "padding" "0" ]
+        css_rule ".post time, .kind" [ decl "color" "var(--muted)"; decl "font-size" "14px"; decl "margin-right" "12px" ]
+        css_rule ".post a" [ decl "color" "var(--ink)"; decl "font-weight" "600" ]
+    ]
+
+:= post_rules () : list string =
+    [
+        css_rule ".post-title" [
+            decl "font-size" "42px"; decl "line-height" "1.15"; decl "margin" "0 0 12px"; decl "padding-bottom" "14px"
+            decl "border-bottom" "4px solid var(--accent)"
+        ]
+        css_rule ".byline" [ decl "color" "var(--muted)" ]
+        css_rule ".toc" [
+            decl "border-left" "3px solid var(--rule)"; decl "padding-left" "16px"; decl "margin" "28px 0"
+            decl "font-size" "15px"
+        ]
+        css_rule ".section-rule" [ decl "border" "0"; decl "text-align" "center"; decl "margin" "40px 0" ]
+        css_rule ".section-rule::before" [ decl "content" "\"* * *\""; decl "color" "var(--muted)"; decl "letter-spacing" "8px" ]
+        css_rule "pre" [
+            decl "background" "#16141f"; decl "color" "#ece8f8"; decl "padding" "16px"; decl "border-radius" "8px"
+            decl "overflow-x" "auto"; decl "font-size" "14px"
+        ]
+        css_rule ".terminal .prompt" [ decl "color" "var(--accent)" ]
+        css_rule "table" [ decl "border-collapse" "collapse"; decl "width" "100%"; decl "margin" "20px 0" ]
+        css_rule "th, td" [ decl "border-bottom" "1px solid var(--rule)"; decl "padding" "8px 10px"; decl "text-align" "left" ]
+        css_rule ".note" [
+            decl "border-left" "4px solid #d8a14f"; decl "background" "#fbf1df"; decl "padding" "12px 16px"
+            decl "border-radius" "4px"
+        ]
+    ]
+
 := css () : string =
-    """:root { --ink: #1d1b2e; --paper: #faf8f2; --accent: #6b4fd8; --muted: #6f6a80; --rule: #e4dfd2; }
-        * { box-sizing: border-box; }
-        body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.65 system-ui, sans-serif; }
-        header { padding: 18px 24px; border-bottom: 1px solid var(--rule); }
-        header .home { color: var(--ink); font-weight: 700; text-decoration: none; }
-        main { max-width: 760px; margin: 0 auto; padding: 32px 24px 80px; }
-        .tabs { display: flex; gap: 20px; margin-bottom: 28px; }
-        .tabs a { color: var(--muted); text-decoration: none; }
-        .featured { border: 1px solid var(--rule); border-radius: 12px; padding: 20px; margin-bottom: 36px; }
-        .badge { color: var(--accent); font-size: 13px; font-weight: 700; text-transform: uppercase; }
-        .year { font-size: 15px; color: var(--muted); border-bottom: 1px solid var(--rule); padding-bottom: 6px; }
-        ul { list-style: none; padding: 0; }
-        .post time, .kind { color: var(--muted); font-size: 14px; margin-right: 12px; }
-        .post a { color: var(--ink); font-weight: 600; }
-        .post-title { font-size: 42px; line-height: 1.15; margin: 0 0 12px; padding-bottom: 14px; border-bottom: 4px solid var(--accent); }
-        .byline { color: var(--muted); }
-        .toc { border-left: 3px solid var(--rule); padding-left: 16px; margin: 28px 0; font-size: 15px; }
-        .section-rule { border: 0; text-align: center; margin: 40px 0; }
-        .section-rule::before { content: "* * *"; color: var(--muted); letter-spacing: 8px; }
-        pre { background: #16141f; color: #ece8f8; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 14px; }
-        .terminal .prompt { color: var(--accent); }
-        table { border-collapse: collapse; width: 100%; margin: 20px 0; }
-        th, td { border-bottom: 1px solid var(--rule); padding: 8px 10px; text-align: left; }
-        .note { border-left: 4px solid #d8a14f; background: #fbf1df; padding: 12px 16px; border-radius: 4px; }
-        """
+    sm'::concat_list "\n" [ sm'::concat_list "\n" (layout ()); sm'::concat_list "\n" (index_rules ()); sm'::concat_list "\n" (post_rules ()) ]
+
+///> zig
+:# a_rule_renders_its_declarations_in_order =
+    css_rule "a" [ decl "color" "red"; decl "margin" "0" ] |> _assert_eq "a { color: red; margin: 0; }"
 
 ///> zig
 :# the_stylesheet_defines_the_palette =

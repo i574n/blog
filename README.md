@@ -1,11 +1,14 @@
 # blog
 
-A static blog whose generator is written in Spiral. The site is published at
-<https://i574n.github.io/blog/>.
+No CMS, no theme marketplace, no plugin swamp. One engine, a handful of typed modules, and a pile of static
+files that answer to nobody. The beast lives at <https://i574n.github.io/blog/>.
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://github.com/codespaces/new?hide_repo_select=true&ref=main&repo=1422846800)
 
 ## Layout
+
+Every concern gets its own module and nothing leaks between them. An entry is a value, not a markdown file
+begging to be parsed at runtime; if it does not type, it does not ship.
 
 | Path | What it holds |
 | --- | --- |
@@ -20,6 +23,8 @@ A static blog whose generator is written in Spiral. The site is published at
 
 ## Scripts
 
+The incantations, in the order you will need them. Each one says what it did, or dies loudly trying.
+
 | Script | What it does |
 | --- | --- |
 | `init.ps1` | Clones the spiral repository beside this one if it is missing, then prepares its app build |
@@ -31,4 +36,6 @@ A static blog whose generator is written in Spiral. The site is published at
 
 ## Adding an entry
 
-Add a `page::entry` value to a module under `posts/`, return it from that module's `entries ()`, list a new module in `spiral.toml` and join its entries in `app/generate.spi`, then run `scripts/generate.ps1` and `scripts/e2e.ps1`.
+Want to scream into the void? Add a `page::entry` value to a module under `posts/`, return it from that module's
+`entries ()`, list a new module in `spiral.toml` and join its entries in `app/generate.spi`. Then run
+`scripts/generate.ps1` and `scripts/e2e.ps1`, and do not push anything e2e has not blessed.

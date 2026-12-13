@@ -1,675 +1,1168 @@
 #![allow(unused_mut, unused_variables, unused_imports, unused_parens, unused_braces, unused_assignments, dead_code, non_snake_case, non_camel_case_types, unreachable_code, while_true)]
 use std::cell::RefCell;
 use std::rc::Rc;
-struct Mut0 { l0: Rc<str> }
-fn method1(mut v0: Rc<RefCell<Mut0>>, mut v1: Rc<str>) -> () {
-    let v2: Rc<str> = v0.borrow().l0.clone();
-    let v3: Rc<str> = Rc::<str>::from(format!("{}{}", v2, v1));
+trait SpiralArray<T> { fn sa_len(&self) -> usize; fn sa_get(&self, i: usize) -> T; fn sa_set(&self, i: usize, v: T); fn sa_to_vec(&self) -> Vec<T>; fn sa_with_slice<R>(&self, f: impl FnOnce(&[T]) -> R) -> R; fn sa_from_vec(v: Vec<T>) -> Self; }
+impl<T: Clone> SpiralArray<T> for Rc<RefCell<Vec<T>>> { fn sa_len(&self) -> usize { self.borrow().len() } fn sa_get(&self, i: usize) -> T { self.borrow()[i].clone() } fn sa_set(&self, i: usize, v: T) { self.borrow_mut()[i] = v; } fn sa_to_vec(&self) -> Vec<T> { self.borrow().clone() } fn sa_with_slice<R>(&self, f: impl FnOnce(&[T]) -> R) -> R { f(&self.borrow()) } fn sa_from_vec(v: Vec<T>) -> Self { Rc::new(RefCell::new(v)) } }
+impl<T: Copy> SpiralArray<T> for Rc<Vec<std::cell::Cell<T>>> { fn sa_len(&self) -> usize { self.len() } fn sa_get(&self, i: usize) -> T { self[i].get() } fn sa_set(&self, i: usize, v: T) { self[i].set(v) } fn sa_to_vec(&self) -> Vec<T> { self.iter().map(std::cell::Cell::get).collect() } fn sa_with_slice<R>(&self, f: impl FnOnce(&[T]) -> R) -> R { let copy: Vec<T> = self.iter().map(std::cell::Cell::get).collect(); f(&copy) } fn sa_from_vec(v: Vec<T>) -> Self { Rc::new(v.into_iter().map(std::cell::Cell::new).collect()) } }
+fn string_slice(value: &str, from: i64, to: i64) -> Rc<str> {
+    let bytes = value.as_bytes();
+    let length = bytes.len() as i64;
+    if from < 0 || from > length || to < from - 1 || to >= length { std::process::abort(); }
+    if to < from { return { thread_local!{ static LIT: Rc<str> = Rc::<str>::from(""); } LIT.with(|lit| lit.clone()) }; }
+    if (bytes[from as usize] & 0xC0) == 0x80 || (to + 1 < length && (bytes[(to + 1) as usize] & 0xC0) == 0x80) { std::process::exit(3); }
+    let slice = &bytes[from as usize..(to + 1) as usize];
+    match std::str::from_utf8(slice) { Ok(text) => Rc::<str>::from(text), Err(error) => Rc::<str>::from(std::str::from_utf8(&slice[..error.valid_up_to()]).unwrap_or("")) }
+}
+fn string_concat(parts: &[&str]) -> Rc<str> {
+    let mut joined = Rc::<[u8]>::new_uninit_slice(parts.iter().map(|part| part.len()).sum());
+    let bytes = Rc::get_mut(&mut joined).unwrap().as_mut_ptr() as *mut u8;
+    let mut at = 0;
+    for part in parts {
+        unsafe { std::ptr::copy_nonoverlapping(part.as_ptr(), bytes.add(at), part.len()) };
+        at += part.len();
+    }
+    unsafe { Rc::from_raw(Rc::into_raw(joined.assume_init()) as *const str) }
+}
+#[derive(Clone)]
+enum UH0 {
+    UH0_Nil,
+    UH0_Cons(Rc<str>, Rc<UH0>),
+}
+struct Mut0 { l0: i32, l1: Rc<UH0> }
+#[derive(Clone)]
+enum US0 {
+    US0_Markup(Rc<str>),
+}
+struct Mut1 { l0: Rc<str> }
+#[derive(Clone)]
+enum UH2 {
+    UH2_Nil,
+    UH2_Cons(Rc<UH1>, Rc<UH2>),
+}
+#[derive(Clone)]
+enum UH1 {
+    UH1_Text(Rc<str>),
+    UH1_Code(Rc<str>),
+    UH1_Strong(Rc<UH2>),
+    UH1_Emph(Rc<UH2>),
+    UH1_Link(Rc<str>, Rc<str>),
+    UH1_Image(Rc<str>, Rc<str>),
+    UH1_AutoLink(Rc<str>),
+    UH1_LinkedImage(Rc<str>, Rc<str>, Rc<str>),
+}
+#[derive(Clone)]
+enum UH3 {
+    UH3_Nil,
+    UH3_Cons(Rc<str>, US0, Rc<UH3>),
+}
+#[derive(Clone)]
+enum UH4 {
+    UH4_Nil,
+    UH4_Cons(Rc<str>, Rc<str>, Rc<UH4>),
+}
+fn method1(mut v0: Rc<UH0>, mut v1: Rc<UH0>) -> Rc<UH0> {
+    loop {
+        match Rc::unwrap_or_clone(v0) {
+            UH0::UH0_Cons(v2, v3) => {
+                let v2: Rc<str> = v2;
+                let v3: Rc<UH0> = v3;
+                let mut s: Rc<UH0> = Rc::new(UH0::UH0_Cons(v2, v1));
+                (v0, v1) = (v3, s);
+                continue;
+            }
+            UH0::UH0_Nil => {
+                return v1;
+            }
+        }
+    }
+}
+fn method2(mut v0: i32, mut v1: &Rc<RefCell<Mut0>>) -> bool {
+    let v2: i32 = v1.borrow().l0;
+    let v3: bool = v2 < v0;
+    v3
+}
+fn split_list_0(mut backend_v0: Rc<str>, mut backend_v1: Rc<str>) -> Rc<UH0> {
+    let v2: i32 = (backend_v0.clone().len() as i32);
+    let v3: bool = v2 == 0i32;
+    if v3 {
+        let v4: Rc<UH0> = { thread_local!{ static CASE: Rc<UH0> = Rc::new(UH0::UH0_Nil); } CASE.with(|case| case.clone()) };
+        Rc::new(UH0::UH0_Cons(backend_v1, v4))
+    } else {
+        let v6: Rc<RefCell<Vec<Rc<str>>>> = Rc::new(RefCell::new(backend_v1.split(&*backend_v0).map(|x| Rc::<str>::from(x)).collect::<Vec<Rc<str>>>()));
+        let mut v7: i32 = (v6.borrow().len() as i32);
+        let v8: Rc<UH0> = { thread_local!{ static CASE: Rc<UH0> = Rc::new(UH0::UH0_Nil); } CASE.with(|case| case.clone()) };
+        let mut s_v9: Rc<RefCell<Mut0>> = Rc::new(RefCell::new(Mut0 { l0: 0i32, l1: v8 }));
+        while method2(v7, &s_v9) {
+            let i_v11: i32 = s_v9.borrow().l0;
+            let v12: Rc<UH0> = s_v9.borrow().l1.clone();
+            let v13: Rc<str> = v6.borrow()[i_v11 as usize].clone();
+            let v14: i32 = i_v11.wrapping_add(1i32);
+            let v15: Rc<UH0> = Rc::new(UH0::UH0_Cons(v13, v12));
+            s_v9.borrow_mut().l0 = v14;
+            s_v9.borrow_mut().l1 = v15;
+            ()
+        };
+        let v16: Rc<UH0> = s_v9.borrow().l1.clone();
+        let s_v17: Rc<UH0> = { thread_local!{ static CASE: Rc<UH0> = Rc::new(UH0::UH0_Nil); } CASE.with(|case| case.clone()) };
+        method1(v16, s_v17)
+    }
+}
+fn entity_6(mut v0: u8) -> Rc<str> {
+    let v1: bool = v0 == b'&';
+    if v1 {
+        let v2: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("&amp;"); } LIT.with(|lit| lit.clone()) };
+        v2
+    } else {
+        let v3: bool = v0 == b'<';
+        if v3 {
+            let v4: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("&lt;"); } LIT.with(|lit| lit.clone()) };
+            v4
+        } else {
+            let v5: bool = v0 == b'>';
+            if v5 {
+                let v6: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("&gt;"); } LIT.with(|lit| lit.clone()) };
+                v6
+            } else {
+                let mut v7: bool = v0 == b'"';
+                if v7 {
+                    let v8: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("&quot;"); } LIT.with(|lit| lit.clone()) };
+                    v8
+                } else {
+                    let v9: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from(""); } LIT.with(|lit| lit.clone()) };
+                    v9
+                }
+            }
+        }
+    }
+}
+fn escape_step_5(mut v0: Rc<str>, mut v1: i32, mut v2: i32, mut a_v3: Rc<str>) -> (i32, Rc<str>) {
+    let mut c: u8 = v0.clone().as_bytes()[v1 as usize];
+    let mut e: Rc<str> = entity_6(c);
+    let v6: bool = &*e == "";
+    if v6 {
+        (v2, a_v3)
+    } else {
+        let mut v7: i32 = v1.wrapping_add(1i32);
+        let v8: bool = v1 <= v2;
+        let mut b: Rc<str> = if v8 {
+            let v9: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from(""); } LIT.with(|lit| lit.clone()) };
+            v9
+        } else {
+            let v10: i32 = v1.wrapping_sub(1i32);
+            let v11: Rc<str> = string_slice(&v0, v2 as i64, v10 as i64);
+            v11
+        };
+        let v14: Rc<str> = string_concat(&[&*a_v3, &*b, &*e]);
+        (v7, v14)
+    }
+}
+fn escape_from_4(mut s: Rc<str>, mut i_v1: i32, mut start_v2: i32, mut a: Rc<str>) -> Rc<str> {
+    loop {
+        let v4: i32 = (s.clone().len() as i32);
+        let v5: bool = i_v1 >= v4;
+        if v5 {
+            let v6: bool = i_v1 <= start_v2;
+            let mut b: Rc<str> = if v6 {
+                let mut v7: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from(""); } LIT.with(|lit| lit.clone()) };
+                v7
+            } else {
+                let v8: i32 = i_v1.wrapping_sub(1i32);
+                let v9: Rc<str> = string_slice(&s, start_v2 as i64, v8 as i64);
+                v9
+            };
+            let v11: Rc<str> = string_concat(&[&*a, &*b]);
+            return v11;
+        } else {
+            let (mut start_v12, mut acc): (i32, Rc<str>) = escape_step_5(s.clone(), i_v1, start_v2, a);
+            let i_v14: i32 = i_v1.wrapping_add(1i32);
+            (i_v1, start_v2, a) = (i_v14, start_v12, acc);
+            continue;
+        }
+    }
+}
+fn escape_3(mut s: Rc<str>) -> US0 {
+    let mut i: i32 = 0i32;
+    let mut start: i32 = 0i32;
+    let mut acc: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from(""); } LIT.with(|lit| lit.clone()) };
+    let v4: Rc<str> = escape_from_4(s, i, start, acc);
+    US0::US0_Markup(v4)
+}
+fn markup_text_7(mut v0: US0) -> Rc<str> {
+    match v0 {
+        US0::US0_Markup(x) => {
+            let mut x: Rc<str> = x;
+            x
+        }
+    }
+}
+fn method9(mut v0: &Rc<RefCell<Mut1>>, mut x: Rc<str>) -> () {
+    let mut s: Rc<str> = v0.borrow().l0.clone();
+    let v3: Rc<str> = string_concat(&[&*s, &*x]);
     v0.borrow_mut().l0 = v3;
     ()
 }
-fn format_real_0(mut v0: i32) -> Rc<str> {
+fn format_real_8(mut x: i32) -> Rc<str> {
     let v1: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from(""); } LIT.with(|lit| lit.clone()) };
-    let v2: Rc<RefCell<Mut0>> = Rc::new(RefCell::new(Mut0 { l0: v1.clone() }));
-    let v3: Rc<str> = Rc::<str>::from(format!("{}", v0));
-    method1(v2.clone(), v3.clone());
-    let v4: Rc<str> = v2.borrow().l0.clone();
-    v4.clone()
+    let mut result: Rc<RefCell<Mut1>> = Rc::new(RefCell::new(Mut1 { l0: v1 }));
+    let s_v3: Rc<str> = Rc::<str>::from(format!("{}", x));
+    method9(&result, s_v3);
+    let v4: Rc<str> = result.borrow().l0.clone();
+    v4
 }
-fn method3(mut v0: std::path::PathBuf) -> std::path::PathBuf {
+fn joined_11(mut m_v0: US0, mut m_v1: US0) -> US0 {
+    let mut a: Rc<str> = markup_text_7(m_v0);
+    let mut b: Rc<str> = markup_text_7(m_v1);
+    let v4: Rc<str> = string_concat(&[&*a, &*b]);
+    US0::US0_Markup(v4)
+}
+fn trusted_12(mut v0: Rc<str>) -> US0 {
+    US0::US0_Markup(v0)
+}
+fn closure0() -> Rc<dyn Fn(Rc<UH2>) -> US0> {
+    thread_local!{ static CLOSURE: Rc<dyn Fn(Rc<UH2>) -> US0> = Rc::new(move |mut v0: Rc<UH2>| -> US0 {
+        inlines_html_10(v0)
+    }); } CLOSURE.with(|closure| closure.clone())
+}
+fn raw_attribute_19(mut m: US0, mut b_v1: Rc<str>) -> Rc<str> {
+    let b_v4: Rc<str> = markup_text_7(m);
+    let v6: Rc<str> = string_concat(&[" ", &*b_v1, "=\"", &*b_v4, "\""]);
+    v6
+}
+fn raw_attributes_18(mut v0: Rc<UH3>) -> Rc<str> {
+    match Rc::unwrap_or_clone(v0) {
+        UH3::UH3_Cons(v1, v2, attrs) => {
+            let v1: Rc<str> = v1;
+            let v2: US0 = v2;
+            let mut attrs: Rc<UH3> = attrs;
+            let mut a: Rc<str> = raw_attribute_19(v2, v1);
+            let mut b: Rc<str> = raw_attributes_18(attrs);
+            let v6: Rc<str> = string_concat(&[&*a, &*b]);
+            v6
+        }
+        UH3::UH3_Nil => {
+            let mut v7: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from(""); } LIT.with(|lit| lit.clone()) };
+            v7
+        }
+    }
+}
+fn element_with_17(mut b_v0: Rc<str>, mut attrs: Rc<UH3>, mut m: US0) -> US0 {
+    let b_v4: Rc<str> = raw_attributes_18(attrs);
+    let b_v7: Rc<str> = markup_text_7(m);
+    let v11: Rc<str> = string_concat(&["<", &*b_v0, &*b_v4, ">", &*b_v7, "</", &*b_v0, ">"]);
+    US0::US0_Markup(v11)
+}
+fn method20(mut v0: Rc<UH4>, mut v1: Rc<UH4>) -> Rc<UH4> {
+    loop {
+        match Rc::unwrap_or_clone(v0) {
+            UH4::UH4_Cons(v2, v3, v4) => {
+                let v2: Rc<str> = v2;
+                let v3: Rc<str> = v3;
+                let v4: Rc<UH4> = v4;
+                let mut s: Rc<UH4> = Rc::new(UH4::UH4_Cons(v2, v3, v1));
+                (v0, v1) = (v4, s);
+                continue;
+            }
+            UH4::UH4_Nil => {
+                return v1;
+            }
+        }
+    }
+}
+fn escaped_attribute_22(mut s: Rc<str>, mut v1: Rc<str>) -> (Rc<str>, US0) {
+    let v2: US0 = escape_3(s);
+    (v1, v2)
+}
+fn method21(mut v0: Rc<UH4>, mut v1: Rc<UH3>) -> Rc<UH3> {
+    loop {
+        match Rc::unwrap_or_clone(v0) {
+            UH4::UH4_Cons(v2, v3, v4) => {
+                let v2: Rc<str> = v2;
+                let v3: Rc<str> = v3;
+                let v4: Rc<UH4> = v4;
+                let (mut v5, mut v6): (Rc<str>, US0) = escaped_attribute_22(v3, v2);
+                let mut s: Rc<UH3> = Rc::new(UH3::UH3_Cons(v5, v6, v1));
+                (v0, v1) = (v4, s);
+                continue;
+            }
+            UH4::UH4_Nil => {
+                return v1;
+            }
+        }
+    }
+}
+fn element_16(mut tag: Rc<str>, mut v1: Rc<UH4>, mut body: US0) -> US0 {
+    let s_v3: Rc<UH4> = { thread_local!{ static CASE: Rc<UH4> = Rc::new(UH4::UH4_Nil); } CASE.with(|case| case.clone()) };
+    let v4: Rc<UH4> = method20(v1, s_v3);
+    let s_v5: Rc<UH3> = { thread_local!{ static CASE: Rc<UH3> = Rc::new(UH3::UH3_Nil); } CASE.with(|case| case.clone()) };
+    let mut attrs: Rc<UH3> = method21(v4, s_v5);
+    element_with_17(tag, attrs, body)
+}
+fn anchor_15(mut v0: Rc<str>, mut body: US0) -> US0 {
+    let mut tag: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("a"); } LIT.with(|lit| lit.clone()) };
+    let v3: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("href"); } LIT.with(|lit| lit.clone()) };
+    let v4: Rc<UH4> = { thread_local!{ static CASE: Rc<UH4> = Rc::new(UH4::UH4_Nil); } CASE.with(|case| case.clone()) };
+    let mut attrs: Rc<UH4> = Rc::new(UH4::UH4_Cons(v3, v0, v4));
+    element_16(tag, attrs, body)
+}
+fn linked_14(mut s: Rc<str>, mut href: Rc<str>) -> US0 {
+    let mut body: US0 = escape_3(s);
+    anchor_15(href, body)
+}
+fn wrap_24(mut tag: Rc<str>, mut body: US0) -> US0 {
+    let mut attrs: Rc<UH4> = { thread_local!{ static CASE: Rc<UH4> = Rc::new(UH4::UH4_Nil); } CASE.with(|case| case.clone()) };
+    element_16(tag, attrs, body)
+}
+fn code_of_23(mut s: Rc<str>) -> US0 {
+    let mut tag: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("code"); } LIT.with(|lit| lit.clone()) };
+    let mut body: US0 = escape_3(s);
+    wrap_24(tag, body)
+}
+fn quoted_27(mut s_v0: Rc<str>) -> US0 {
+    let s_v1: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("\""); } LIT.with(|lit| lit.clone()) };
+    let a_v2: US0 = trusted_12(s_v1.clone());
+    let b_v3: US0 = escape_3(s_v0);
+    let a_v4: US0 = joined_11(a_v2, b_v3);
+    let b_v5: US0 = trusted_12(s_v1);
+    joined_11(a_v4, b_v5)
+}
+fn image_26(mut value_v0: Rc<str>, mut value_v1: Rc<str>) -> US0 {
+    let s_v2: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<img src="); } LIT.with(|lit| lit.clone()) };
+    let a_v3: US0 = trusted_12(s_v2);
+    let b_v4: US0 = quoted_27(value_v1);
+    let a_v5: US0 = joined_11(a_v3, b_v4);
+    let s_v6: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from(" alt="); } LIT.with(|lit| lit.clone()) };
+    let b_v7: US0 = trusted_12(s_v6);
+    let a_v8: US0 = joined_11(a_v5, b_v7);
+    let b_v9: US0 = quoted_27(value_v0);
+    let a_v10: US0 = joined_11(a_v8, b_v9);
+    let s_v11: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from(">"); } LIT.with(|lit| lit.clone()) };
+    let b_v12: US0 = trusted_12(s_v11);
+    joined_11(a_v10, b_v12)
+}
+fn pic_25(mut src: Rc<str>, mut alt: Rc<str>) -> US0 {
+    image_26(alt, src)
+}
+fn link_html_28(mut href: Rc<str>, mut label: Rc<str>) -> US0 {
+    linked_14(label, href)
+}
+fn badge_29(mut href: Rc<str>, mut src: Rc<str>, mut alt: Rc<str>) -> US0 {
+    let mut body: US0 = image_26(alt, src);
+    anchor_15(href, body)
+}
+fn strong_30(mut body: US0) -> US0 {
+    let mut tag: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("strong"); } LIT.with(|lit| lit.clone()) };
+    wrap_24(tag, body)
+}
+fn inline_by_13(mut v0: Rc<dyn Fn(Rc<UH2>) -> US0>, mut v1: &Rc<UH1>) -> US0 {
+    match &**v1 {
+        UH1::UH1_AutoLink(u) => {
+            let mut u: Rc<str> = u.clone();
+            linked_14(u.clone(), u.clone())
+        }
+        UH1::UH1_Code(s_v4) => {
+            let s_v4: Rc<str> = s_v4.clone();
+            code_of_23(s_v4)
+        }
+        UH1::UH1_Emph(y_v9) => {
+            let y_v9: Rc<UH2> = y_v9.clone();
+            let mut tag: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("em"); } LIT.with(|lit| lit.clone()) };
+            let mut body: US0 = v0(y_v9);
+            wrap_24(tag, body)
+        }
+        UH1::UH1_Image(i_v16, i_v17) => {
+            let i_v16: Rc<str> = i_v16.clone();
+            let i_v17: Rc<str> = i_v17.clone();
+            pic_25(i_v17, i_v16)
+        }
+        UH1::UH1_Link(l_v13, l_v14) => {
+            let l_v13: Rc<str> = l_v13.clone();
+            let l_v14: Rc<str> = l_v14.clone();
+            link_html_28(l_v14, l_v13)
+        }
+        UH1::UH1_LinkedImage(b_v21, b_v22, b_v23) => {
+            let b_v21: Rc<str> = b_v21.clone();
+            let b_v22: Rc<str> = b_v22.clone();
+            let b_v23: Rc<str> = b_v23.clone();
+            badge_29(b_v23, b_v22, b_v21)
+        }
+        UH1::UH1_Strong(y_v6) => {
+            let y_v6: Rc<UH2> = y_v6.clone();
+            let mut m: US0 = v0(y_v6);
+            strong_30(m)
+        }
+        UH1::UH1_Text(s_v2) => {
+            let s_v2: Rc<str> = s_v2.clone();
+            escape_3(s_v2)
+        }
+    }
+}
+fn inlines_html_10(mut v0: Rc<UH2>) -> US0 {
+    match Rc::unwrap_or_clone(v0) {
+        UH2::UH2_Cons(x, xs) => {
+            let mut x: Rc<UH1> = x;
+            let mut xs: Rc<UH2> = xs;
+            let mut r: Rc<dyn Fn(Rc<UH2>) -> US0> = closure0();
+            let mut a: US0 = inline_by_13(r, &x);
+            let mut b: US0 = inlines_html_10(xs);
+            joined_11(a, b)
+        }
+        UH2::UH2_Nil => {
+            let mut s: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from(""); } LIT.with(|lit| lit.clone()) };
+            trusted_12(s)
+        }
+    }
+}
+fn method31(mut v0: Rc<RefCell<Vec<Rc<str>>>>, mut v1: Rc<UH0>, mut v2: i32) -> i32 {
+    loop {
+        match Rc::unwrap_or_clone(v1) {
+            UH0::UH0_Cons(v3, v4) => {
+                let v3: Rc<str> = v3;
+                let v4: Rc<UH0> = v4;
+                v0.borrow_mut().push(v3);
+                let mut s: i32 = v2.wrapping_add(1i32);
+                (v1, v2) = (v4, s);
+                continue;
+            }
+            UH0::UH0_Nil => {
+                return v2;
+            }
+        }
+    }
+}
+fn method33(mut v0: std::path::PathBuf) -> std::path::PathBuf {
     v0
 }
-fn method2(mut v0: Rc<str>, mut v1: Rc<str>) -> Rc<str> {
-    let v3: &str = &*v0;
-    let v5: std::string::String = String::from(v3);
-    let mut v7: std::path::PathBuf = std::path::PathBuf::from(v5);
-    let v9: &str = &*v1;
-    let v11: std::string::String = String::from(v9);
-    let mut v13: std::path::PathBuf = v7.join(v11);
-    let mut v14: std::path::PathBuf = method3(v13);
-    let v16: std::path::Display = v14.display();
-    let v18: std::string::String = format!("{}", v16);
-    let v20: Rc<str> = Rc::<str>::from(String::as_str(&v18));
+fn method32(mut x_v0: Rc<str>, mut x_v1: Rc<str>) -> Rc<str> {
+    let x_v3: &str = &*x_v0;
+    let backend_v5: std::string::String = String::from(x_v3);
+    let mut v7: std::path::PathBuf = std::path::PathBuf::from(backend_v5);
+    let x_v9: &str = &*x_v1;
+    let v11: std::string::String = String::from(x_v9);
+    let x_v13: std::path::PathBuf = v7.join(v11);
+    let mut path_buf: std::path::PathBuf = method33(x_v13);
+    let x_v16: std::path::Display = path_buf.display();
+    let backend_v18: std::string::String = format!("{}", x_v16);
+    let v20: Rc<str> = Rc::<str>::from(String::as_str(&backend_v18));
     v20
 }
-fn directory_get_parent_4(mut v0: Rc<str>) -> Option<Rc<str>> {
-    let v2: &str = &*v0;
-    let v4: std::string::String = String::from(v2);
-    let mut v6: std::path::PathBuf = std::path::PathBuf::from(v4);
-    let v8: Option<std::path::PathBuf> = v6.parent().map(std::path::PathBuf::from);
-    let v10: bool = true; let _optionm_map_ = v8.map(|x| { //;
-    let v12: std::path::PathBuf = x;
-    let mut v13: std::path::PathBuf = method3(v12.clone());
-    let v15: std::path::Display = v13.display();
-    let v17: std::string::String = format!("{}", v15);
-    let v19: Rc<str> = Rc::<str>::from(String::as_str(&v17));
-    let v21: bool = true; v19 });
+fn directory_get_parent_34(mut backend_v0: Rc<str>) -> Option<Rc<str>> {
+    let x_v2: &str = &*backend_v0;
+    let backend_v4: std::string::String = String::from(x_v2);
+    let mut path_buf_v6: std::path::PathBuf = std::path::PathBuf::from(backend_v4);
+    let parent_v8: Option<std::path::PathBuf> = path_buf_v6.parent().map(std::path::PathBuf::from);
+    let v10: bool = true; let _optionm_map_ = parent_v8.map(|x| { //;
+    let x_v12: std::path::PathBuf = x;
+    let mut path_buf_v13: std::path::PathBuf = method33(x_v12.clone());
+    let x_v15: std::path::Display = path_buf_v13.display();
+    let backend_v17: std::string::String = format!("{}", x_v15);
+    let mut result: Rc<str> = Rc::<str>::from(String::as_str(&backend_v17));
+    let v21: bool = true; result });
     let v23: Option<Rc<str>> = _optionm_map_;
-    v23.clone()
+    v23
 }
 fn spiral_main() -> i32 {
-    let mut v0: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("2026-10-18"); } LIT.with(|lit| lit.clone()) };
-    let v1: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("&"); } LIT.with(|lit| lit.clone()) };
-    let v2: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("&amp;"); } LIT.with(|lit| lit.clone()) };
-    let v3: Rc<str> = Rc::<str>::from(v0.replace(&*v1, &*v2));
-    let v4: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<"); } LIT.with(|lit| lit.clone()) };
-    let v5: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("&lt;"); } LIT.with(|lit| lit.clone()) };
-    let mut v6: Rc<str> = Rc::<str>::from(v3.replace(&*v4, &*v5));
-    let mut v7: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from(">"); } LIT.with(|lit| lit.clone()) };
-    let v8: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("&gt;"); } LIT.with(|lit| lit.clone()) };
-    let v9: Rc<str> = Rc::<str>::from(v6.replace(&*v7, &*v8));
-    let v10: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("\""); } LIT.with(|lit| lit.clone()) };
-    let v11: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("&quot;"); } LIT.with(|lit| lit.clone()) };
-    let v12: Rc<str> = Rc::<str>::from(v9.replace(&*v10, &*v11));
-    let mut v13: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<li class=\"post\"><time>"); } LIT.with(|lit| lit.clone()) };
-    let mut v14: Rc<str> = Rc::<str>::from(format!("{}{}", v13, v12));
-    let v15: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("</time>"); } LIT.with(|lit| lit.clone()) };
-    let v16: Rc<str> = Rc::<str>::from(format!("{}{}", v14, v15));
-    let v17: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<span class=\"kind\">"); } LIT.with(|lit| lit.clone()) };
-    let v18: Rc<str> = Rc::<str>::from(format!("{}{}", v16, v17));
-    let v19: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from(""); } LIT.with(|lit| lit.clone()) };
-    let v20: Rc<str> = Rc::<str>::from(format!("{}{}", v18, v19));
-    let v21: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("</span>"); } LIT.with(|lit| lit.clone()) };
-    let v22: Rc<str> = Rc::<str>::from(format!("{}{}", v20, v21));
-    let v23: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<a href=\"/"); } LIT.with(|lit| lit.clone()) };
-    let v24: Rc<str> = Rc::<str>::from(format!("{}{}", v22, v23));
-    let v25: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("showcase"); } LIT.with(|lit| lit.clone()) };
-    let v26: Rc<str> = Rc::<str>::from(v25.replace(&*v1, &*v2));
-    let v27: Rc<str> = Rc::<str>::from(v26.replace(&*v4, &*v5));
-    let v28: Rc<str> = Rc::<str>::from(v27.replace(&*v7, &*v8));
-    let v29: Rc<str> = Rc::<str>::from(v28.replace(&*v10, &*v11));
-    let v30: Rc<str> = Rc::<str>::from(format!("{}{}", v24, v29));
-    let v31: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("/\">"); } LIT.with(|lit| lit.clone()) };
-    let v32: Rc<str> = Rc::<str>::from(format!("{}{}", v30, v31));
-    let v33: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Every Block, Once"); } LIT.with(|lit| lit.clone()) };
-    let v34: Rc<str> = Rc::<str>::from(v33.replace(&*v1, &*v2));
-    let v35: Rc<str> = Rc::<str>::from(v34.replace(&*v4, &*v5));
-    let v36: Rc<str> = Rc::<str>::from(v35.replace(&*v7, &*v8));
-    let v37: Rc<str> = Rc::<str>::from(v36.replace(&*v10, &*v11));
-    let v38: Rc<str> = Rc::<str>::from(format!("{}{}", v32, v37));
-    let v39: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("</a>"); } LIT.with(|lit| lit.clone()) };
-    let v40: Rc<str> = Rc::<str>::from(format!("{}{}", v38, v39));
-    let v41: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<p>"); } LIT.with(|lit| lit.clone()) };
-    let v42: Rc<str> = Rc::<str>::from(format!("{}{}", v40, v41));
-    let v43: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("A sample post that renders every block the blog engine has."); } LIT.with(|lit| lit.clone()) };
-    let v44: Rc<str> = Rc::<str>::from(v43.replace(&*v1, &*v2));
-    let v45: Rc<str> = Rc::<str>::from(v44.replace(&*v4, &*v5));
-    let v46: Rc<str> = Rc::<str>::from(v45.replace(&*v7, &*v8));
-    let v47: Rc<str> = Rc::<str>::from(v46.replace(&*v10, &*v11));
-    let v48: Rc<str> = Rc::<str>::from(format!("{}{}", v42, v47));
-    let v49: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("</p></li>"); } LIT.with(|lit| lit.clone()) };
-    let v50: Rc<str> = Rc::<str>::from(format!("{}{}", v48, v49));
-    let v51: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<section class=\"featured\"><span class=\"badge\">Latest</span>"); } LIT.with(|lit| lit.clone()) };
-    let v52: Rc<str> = Rc::<str>::from(format!("{}{}", v51, v50));
-    let v53: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("</section>"); } LIT.with(|lit| lit.clone()) };
-    let v54: Rc<str> = Rc::<str>::from(format!("{}{}", v52, v53));
-    let v55: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<nav class=\"tabs\"><a href=\"/\">Everything</a><a href=\"/articles/\">Articles</a><a href=\"/releases/\">Releases</a></nav>"); } LIT.with(|lit| lit.clone()) };
-    let v56: Rc<str> = Rc::<str>::from(format!("{}{}", v55, v54));
-    let v57: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<h2 class=\"year\">"); } LIT.with(|lit| lit.clone()) };
-    let v58: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<h2 class=\"year\">"); } LIT.with(|lit| lit.clone()) };
-    let v59: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("2026"); } LIT.with(|lit| lit.clone()) };
-    let v60: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<h2 class=\"year\">2026"); } LIT.with(|lit| lit.clone()) };
-    let v61: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("</h2><ul>"); } LIT.with(|lit| lit.clone()) };
-    let v62: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<h2 class=\"year\">2026</h2><ul>"); } LIT.with(|lit| lit.clone()) };
-    let v63: Rc<str> = Rc::<str>::from(v0.replace(&*v1, &*v2));
-    let v64: Rc<str> = Rc::<str>::from(v63.replace(&*v4, &*v5));
-    let v65: Rc<str> = Rc::<str>::from(v64.replace(&*v7, &*v8));
-    let v66: Rc<str> = Rc::<str>::from(v65.replace(&*v10, &*v11));
-    let v72: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v13, v66)), v15)), v17)), v19)), v21)), v23));
-    let v73: Rc<str> = Rc::<str>::from(v25.replace(&*v1, &*v2));
-    let v74: Rc<str> = Rc::<str>::from(v73.replace(&*v4, &*v5));
-    let v75: Rc<str> = Rc::<str>::from(v74.replace(&*v7, &*v8));
-    let v76: Rc<str> = Rc::<str>::from(v75.replace(&*v10, &*v11));
-    let v78: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v72, v76)), v31));
-    let v79: Rc<str> = Rc::<str>::from(v33.replace(&*v1, &*v2));
-    let v80: Rc<str> = Rc::<str>::from(v79.replace(&*v4, &*v5));
-    let v81: Rc<str> = Rc::<str>::from(v80.replace(&*v7, &*v8));
-    let v82: Rc<str> = Rc::<str>::from(v81.replace(&*v10, &*v11));
-    let v85: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v78, v82)), v39)), v41));
-    let v86: Rc<str> = Rc::<str>::from(v43.replace(&*v1, &*v2));
-    let v87: Rc<str> = Rc::<str>::from(v86.replace(&*v4, &*v5));
-    let v88: Rc<str> = Rc::<str>::from(v87.replace(&*v7, &*v8));
-    let v89: Rc<str> = Rc::<str>::from(v88.replace(&*v10, &*v11));
-    let v92: Rc<str> = Rc::<str>::from(format!("{}{}", v62, Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v85, v89)), v49))));
-    let v93: Rc<str> = Rc::<str>::from(v0.replace(&*v1, &*v2));
-    let v94: Rc<str> = Rc::<str>::from(v93.replace(&*v4, &*v5));
-    let v95: Rc<str> = Rc::<str>::from(v94.replace(&*v7, &*v8));
-    let v96: Rc<str> = Rc::<str>::from(v95.replace(&*v10, &*v11));
-    let v99: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v13, v96)), v15)), v17));
-    let v100: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Release"); } LIT.with(|lit| lit.clone()) };
-    let v103: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v99, v100)), v21)), v23));
-    let v104: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("showcase-release"); } LIT.with(|lit| lit.clone()) };
-    let v105: Rc<str> = Rc::<str>::from(v104.replace(&*v1, &*v2));
-    let v106: Rc<str> = Rc::<str>::from(v105.replace(&*v4, &*v5));
-    let v107: Rc<str> = Rc::<str>::from(v106.replace(&*v7, &*v8));
-    let v108: Rc<str> = Rc::<str>::from(v107.replace(&*v10, &*v11));
-    let v110: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v103, v108)), v31));
-    let v111: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Engine Release Notes"); } LIT.with(|lit| lit.clone()) };
-    let v112: Rc<str> = Rc::<str>::from(v111.replace(&*v1, &*v2));
-    let v113: Rc<str> = Rc::<str>::from(v112.replace(&*v4, &*v5));
-    let v114: Rc<str> = Rc::<str>::from(v113.replace(&*v7, &*v8));
-    let v115: Rc<str> = Rc::<str>::from(v114.replace(&*v10, &*v11));
-    let v118: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v110, v115)), v39)), v41));
-    let v119: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("A sample release entry, so the Releases tab has content."); } LIT.with(|lit| lit.clone()) };
-    let v120: Rc<str> = Rc::<str>::from(v119.replace(&*v1, &*v2));
-    let v121: Rc<str> = Rc::<str>::from(v120.replace(&*v4, &*v5));
-    let v122: Rc<str> = Rc::<str>::from(v121.replace(&*v7, &*v8));
-    let v123: Rc<str> = Rc::<str>::from(v122.replace(&*v10, &*v11));
-    let v125: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v118, v123)), v49));
-    let v126: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("</ul>"); } LIT.with(|lit| lit.clone()) };
-    let v129: Rc<str> = Rc::<str>::from(format!("{}{}", v56, Rc::<str>::from(format!("{}{}", v92, Rc::<str>::from(format!("{}{}", v125, v126))))));
-    let v130: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"); } LIT.with(|lit| lit.clone()) };
-    let v131: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"); } LIT.with(|lit| lit.clone()) };
-    let v132: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"); } LIT.with(|lit| lit.clone()) };
-    let v133: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<title>"); } LIT.with(|lit| lit.clone()) };
-    let v134: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>"); } LIT.with(|lit| lit.clone()) };
-    let v135: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Spiral Blog"); } LIT.with(|lit| lit.clone()) };
-    let v136: Rc<str> = Rc::<str>::from(v135.replace(&*v1, &*v2));
-    let v137: Rc<str> = Rc::<str>::from(v136.replace(&*v4, &*v5));
-    let v138: Rc<str> = Rc::<str>::from(v137.replace(&*v7, &*v8));
-    let v139: Rc<str> = Rc::<str>::from(v138.replace(&*v10, &*v11));
-    let v140: Rc<str> = Rc::<str>::from(format!("{}{}", v134, v139));
-    let v141: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("</title>"); } LIT.with(|lit| lit.clone()) };
-    let v142: Rc<str> = Rc::<str>::from(format!("{}{}", v140, v141));
-    let v143: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<link rel=\"stylesheet\" href=\"/style.css\"></head>"); } LIT.with(|lit| lit.clone()) };
-    let v144: Rc<str> = Rc::<str>::from(format!("{}{}", v142, v143));
-    let v145: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<body><header><a class=\"home\" href=\"/\">Spiral Blog</a></header><main>"); } LIT.with(|lit| lit.clone()) };
-    let v147: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v144, v145)), v129));
-    let v148: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("</main></body></html>"); } LIT.with(|lit| lit.clone()) };
-    let v149: Rc<str> = Rc::<str>::from(format!("{}{}", v147, v148));
-    let v150: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>"); } LIT.with(|lit| lit.clone()) };
-    let v151: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<rss version=\"2.0\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><channel>"); } LIT.with(|lit| lit.clone()) };
-    let v153: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v150, v151)), v133));
-    let v154: Rc<str> = Rc::<str>::from(v135.replace(&*v1, &*v2));
-    let v155: Rc<str> = Rc::<str>::from(v154.replace(&*v4, &*v5));
-    let v156: Rc<str> = Rc::<str>::from(v155.replace(&*v7, &*v8));
-    let v157: Rc<str> = Rc::<str>::from(v156.replace(&*v10, &*v11));
-    let v158: Rc<str> = Rc::<str>::from(format!("{}{}", v153, v157));
-    let v159: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("</title><link>"); } LIT.with(|lit| lit.clone()) };
-    let v160: Rc<str> = Rc::<str>::from(format!("{}{}", v158, v159));
-    let v161: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("https://i574n.github.io/blog"); } LIT.with(|lit| lit.clone()) };
-    let v162: Rc<str> = Rc::<str>::from(format!("{}{}", v160, v161));
-    let v163: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("/</link><description>"); } LIT.with(|lit| lit.clone()) };
-    let v164: Rc<str> = Rc::<str>::from(format!("{}{}", v162, v163));
-    let v165: Rc<str> = Rc::<str>::from(v135.replace(&*v1, &*v2));
-    let v166: Rc<str> = Rc::<str>::from(v165.replace(&*v4, &*v5));
-    let v167: Rc<str> = Rc::<str>::from(v166.replace(&*v7, &*v8));
-    let v168: Rc<str> = Rc::<str>::from(v167.replace(&*v10, &*v11));
-    let v169: Rc<str> = Rc::<str>::from(format!("{}{}", v164, v168));
-    let v170: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("</description>"); } LIT.with(|lit| lit.clone()) };
-    let v171: Rc<str> = Rc::<str>::from(format!("{}{}", v169, v170));
-    let v172: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("/"); } LIT.with(|lit| lit.clone()) };
-    let v173: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("https://i574n.github.io/blog/"); } LIT.with(|lit| lit.clone()) };
-    let v174: Rc<str> = Rc::<str>::from(v25.replace(&*v1, &*v2));
-    let v175: Rc<str> = Rc::<str>::from(v174.replace(&*v4, &*v5));
-    let v176: Rc<str> = Rc::<str>::from(v175.replace(&*v7, &*v8));
-    let v177: Rc<str> = Rc::<str>::from(v176.replace(&*v10, &*v11));
-    let v179: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v173, v177)), v172));
-    let v180: Rc<str> = Rc::<str>::from(v33.replace(&*v1, &*v2));
-    let v181: Rc<str> = Rc::<str>::from(v180.replace(&*v4, &*v5));
-    let v182: Rc<str> = Rc::<str>::from(v181.replace(&*v7, &*v8));
-    let v183: Rc<str> = Rc::<str>::from(v182.replace(&*v10, &*v11));
-    let v184: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<item><title>"); } LIT.with(|lit| lit.clone()) };
-    let v187: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v184, v183)), v159)), v179));
-    let v188: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("</link><guid>"); } LIT.with(|lit| lit.clone()) };
-    let v190: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v187, v188)), v179));
-    let v191: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("</guid>"); } LIT.with(|lit| lit.clone()) };
-    let v192: Rc<str> = Rc::<str>::from(format!("{}{}", v190, v191));
-    let v193: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<dc:date>"); } LIT.with(|lit| lit.clone()) };
-    let v194: Rc<str> = Rc::<str>::from(format!("{}{}", v192, v193));
-    let v195: Rc<str> = Rc::<str>::from(v0.replace(&*v1, &*v2));
-    let v196: Rc<str> = Rc::<str>::from(v195.replace(&*v4, &*v5));
-    let v197: Rc<str> = Rc::<str>::from(v196.replace(&*v7, &*v8));
-    let v198: Rc<str> = Rc::<str>::from(v197.replace(&*v10, &*v11));
-    let v199: Rc<str> = Rc::<str>::from(format!("{}{}", v194, v198));
-    let v200: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("</dc:date><description>"); } LIT.with(|lit| lit.clone()) };
-    let v201: Rc<str> = Rc::<str>::from(format!("{}{}", v199, v200));
-    let v202: Rc<str> = Rc::<str>::from(v43.replace(&*v1, &*v2));
-    let v203: Rc<str> = Rc::<str>::from(v202.replace(&*v4, &*v5));
-    let v204: Rc<str> = Rc::<str>::from(v203.replace(&*v7, &*v8));
-    let v205: Rc<str> = Rc::<str>::from(v204.replace(&*v10, &*v11));
-    let v206: Rc<str> = Rc::<str>::from(format!("{}{}", v201, v205));
-    let v207: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("</description></item>"); } LIT.with(|lit| lit.clone()) };
-    let v208: Rc<str> = Rc::<str>::from(format!("{}{}", v206, v207));
-    let v209: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("https://i574n.github.io/blog/"); } LIT.with(|lit| lit.clone()) };
-    let v210: Rc<str> = Rc::<str>::from(v104.replace(&*v1, &*v2));
-    let v211: Rc<str> = Rc::<str>::from(v210.replace(&*v4, &*v5));
-    let v212: Rc<str> = Rc::<str>::from(v211.replace(&*v7, &*v8));
-    let v213: Rc<str> = Rc::<str>::from(v212.replace(&*v10, &*v11));
-    let v215: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v209, v213)), v172));
-    let v216: Rc<str> = Rc::<str>::from(v111.replace(&*v1, &*v2));
-    let v217: Rc<str> = Rc::<str>::from(v216.replace(&*v4, &*v5));
-    let v218: Rc<str> = Rc::<str>::from(v217.replace(&*v7, &*v8));
-    let v219: Rc<str> = Rc::<str>::from(v218.replace(&*v10, &*v11));
-    let v226: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v184, v219)), v159)), v215)), v188)), v215)), v191)), v193));
-    let v227: Rc<str> = Rc::<str>::from(v0.replace(&*v1, &*v2));
-    let v228: Rc<str> = Rc::<str>::from(v227.replace(&*v4, &*v5));
-    let v229: Rc<str> = Rc::<str>::from(v228.replace(&*v7, &*v8));
-    let v230: Rc<str> = Rc::<str>::from(v229.replace(&*v10, &*v11));
-    let v232: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v226, v230)), v200));
-    let v233: Rc<str> = Rc::<str>::from(v119.replace(&*v1, &*v2));
-    let v234: Rc<str> = Rc::<str>::from(v233.replace(&*v4, &*v5));
-    let v235: Rc<str> = Rc::<str>::from(v234.replace(&*v7, &*v8));
-    let v236: Rc<str> = Rc::<str>::from(v235.replace(&*v10, &*v11));
-    let v241: Rc<str> = Rc::<str>::from(format!("{}{}", v171, Rc::<str>::from(format!("{}{}", v208, Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v232, v236)), v207)), v19))))));
-    let v242: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("</channel></rss>"); } LIT.with(|lit| lit.clone()) };
-    let v243: Rc<str> = Rc::<str>::from(format!("{}{}", v241, v242));
-    let v244: Rc<str> = Rc::<str>::from(v0.replace(&*v1, &*v2));
-    let v245: Rc<str> = Rc::<str>::from(v244.replace(&*v4, &*v5));
-    let v246: Rc<str> = Rc::<str>::from(v245.replace(&*v7, &*v8));
-    let v247: Rc<str> = Rc::<str>::from(v246.replace(&*v10, &*v11));
-    let v253: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v13, v247)), v15)), v17)), v19)), v21)), v23));
-    let v254: Rc<str> = Rc::<str>::from(v25.replace(&*v1, &*v2));
-    let v255: Rc<str> = Rc::<str>::from(v254.replace(&*v4, &*v5));
-    let v256: Rc<str> = Rc::<str>::from(v255.replace(&*v7, &*v8));
-    let v257: Rc<str> = Rc::<str>::from(v256.replace(&*v10, &*v11));
-    let v259: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v253, v257)), v31));
-    let v260: Rc<str> = Rc::<str>::from(v33.replace(&*v1, &*v2));
-    let v261: Rc<str> = Rc::<str>::from(v260.replace(&*v4, &*v5));
-    let v262: Rc<str> = Rc::<str>::from(v261.replace(&*v7, &*v8));
-    let v263: Rc<str> = Rc::<str>::from(v262.replace(&*v10, &*v11));
-    let v266: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v259, v263)), v39)), v41));
-    let v267: Rc<str> = Rc::<str>::from(v43.replace(&*v1, &*v2));
-    let v268: Rc<str> = Rc::<str>::from(v267.replace(&*v4, &*v5));
-    let v269: Rc<str> = Rc::<str>::from(v268.replace(&*v7, &*v8));
-    let v270: Rc<str> = Rc::<str>::from(v269.replace(&*v10, &*v11));
-    let v275: Rc<str> = Rc::<str>::from(format!("{}{}", v55, Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v51, Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v266, v270)), v49)))), v53))));
-    let v278: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v19, v57)), v59)), v61));
-    let v279: Rc<str> = Rc::<str>::from(v0.replace(&*v1, &*v2));
-    let v280: Rc<str> = Rc::<str>::from(v279.replace(&*v4, &*v5));
-    let v281: Rc<str> = Rc::<str>::from(v280.replace(&*v7, &*v8));
-    let v282: Rc<str> = Rc::<str>::from(v281.replace(&*v10, &*v11));
-    let v288: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v13, v282)), v15)), v17)), v19)), v21)), v23));
-    let v289: Rc<str> = Rc::<str>::from(v25.replace(&*v1, &*v2));
-    let v290: Rc<str> = Rc::<str>::from(v289.replace(&*v4, &*v5));
-    let v291: Rc<str> = Rc::<str>::from(v290.replace(&*v7, &*v8));
-    let v292: Rc<str> = Rc::<str>::from(v291.replace(&*v10, &*v11));
-    let v294: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v288, v292)), v31));
-    let v295: Rc<str> = Rc::<str>::from(v33.replace(&*v1, &*v2));
-    let v296: Rc<str> = Rc::<str>::from(v295.replace(&*v4, &*v5));
-    let v297: Rc<str> = Rc::<str>::from(v296.replace(&*v7, &*v8));
-    let v298: Rc<str> = Rc::<str>::from(v297.replace(&*v10, &*v11));
-    let v301: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v294, v298)), v39)), v41));
-    let v302: Rc<str> = Rc::<str>::from(v43.replace(&*v1, &*v2));
-    let v303: Rc<str> = Rc::<str>::from(v302.replace(&*v4, &*v5));
-    let v304: Rc<str> = Rc::<str>::from(v303.replace(&*v7, &*v8));
-    let v305: Rc<str> = Rc::<str>::from(v304.replace(&*v10, &*v11));
-    let v310: Rc<str> = Rc::<str>::from(format!("{}{}", v275, Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v278, Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v301, v305)), v49)))), v126))));
-    let v312: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v130, v131)), v133));
-    let v313: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Articles - Spiral Blog"); } LIT.with(|lit| lit.clone()) };
-    let v314: Rc<str> = Rc::<str>::from(v313.replace(&*v1, &*v2));
-    let v315: Rc<str> = Rc::<str>::from(v314.replace(&*v4, &*v5));
-    let v316: Rc<str> = Rc::<str>::from(v315.replace(&*v7, &*v8));
-    let v317: Rc<str> = Rc::<str>::from(v316.replace(&*v10, &*v11));
-    let v323: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v312, v317)), v141)), v143)), v145)), v310)), v148));
-    let v324: Rc<str> = Rc::<str>::from(v0.replace(&*v1, &*v2));
-    let v325: Rc<str> = Rc::<str>::from(v324.replace(&*v4, &*v5));
-    let v326: Rc<str> = Rc::<str>::from(v325.replace(&*v7, &*v8));
-    let v327: Rc<str> = Rc::<str>::from(v326.replace(&*v10, &*v11));
-    let v333: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v13, v327)), v15)), v17)), v100)), v21)), v23));
-    let v334: Rc<str> = Rc::<str>::from(v104.replace(&*v1, &*v2));
-    let v335: Rc<str> = Rc::<str>::from(v334.replace(&*v4, &*v5));
-    let v336: Rc<str> = Rc::<str>::from(v335.replace(&*v7, &*v8));
-    let v337: Rc<str> = Rc::<str>::from(v336.replace(&*v10, &*v11));
-    let v339: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v333, v337)), v31));
-    let v340: Rc<str> = Rc::<str>::from(v111.replace(&*v1, &*v2));
-    let v341: Rc<str> = Rc::<str>::from(v340.replace(&*v4, &*v5));
-    let v342: Rc<str> = Rc::<str>::from(v341.replace(&*v7, &*v8));
-    let v343: Rc<str> = Rc::<str>::from(v342.replace(&*v10, &*v11));
-    let v346: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v339, v343)), v39)), v41));
-    let v347: Rc<str> = Rc::<str>::from(v119.replace(&*v1, &*v2));
-    let v348: Rc<str> = Rc::<str>::from(v347.replace(&*v4, &*v5));
-    let v349: Rc<str> = Rc::<str>::from(v348.replace(&*v7, &*v8));
-    let v350: Rc<str> = Rc::<str>::from(v349.replace(&*v10, &*v11));
-    let v355: Rc<str> = Rc::<str>::from(format!("{}{}", v55, Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v51, Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v346, v350)), v49)))), v53))));
-    let v358: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v19, v57)), v59)), v61));
-    let v359: Rc<str> = Rc::<str>::from(v0.replace(&*v1, &*v2));
-    let v360: Rc<str> = Rc::<str>::from(v359.replace(&*v4, &*v5));
-    let v361: Rc<str> = Rc::<str>::from(v360.replace(&*v7, &*v8));
-    let v362: Rc<str> = Rc::<str>::from(v361.replace(&*v10, &*v11));
-    let v368: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v13, v362)), v15)), v17)), v100)), v21)), v23));
-    let v369: Rc<str> = Rc::<str>::from(v104.replace(&*v1, &*v2));
-    let v370: Rc<str> = Rc::<str>::from(v369.replace(&*v4, &*v5));
-    let v371: Rc<str> = Rc::<str>::from(v370.replace(&*v7, &*v8));
-    let v372: Rc<str> = Rc::<str>::from(v371.replace(&*v10, &*v11));
-    let v374: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v368, v372)), v31));
-    let v375: Rc<str> = Rc::<str>::from(v111.replace(&*v1, &*v2));
-    let v376: Rc<str> = Rc::<str>::from(v375.replace(&*v4, &*v5));
-    let v377: Rc<str> = Rc::<str>::from(v376.replace(&*v7, &*v8));
-    let v378: Rc<str> = Rc::<str>::from(v377.replace(&*v10, &*v11));
-    let v381: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v374, v378)), v39)), v41));
-    let v382: Rc<str> = Rc::<str>::from(v119.replace(&*v1, &*v2));
-    let v383: Rc<str> = Rc::<str>::from(v382.replace(&*v4, &*v5));
-    let v384: Rc<str> = Rc::<str>::from(v383.replace(&*v7, &*v8));
-    let v385: Rc<str> = Rc::<str>::from(v384.replace(&*v10, &*v11));
-    let v390: Rc<str> = Rc::<str>::from(format!("{}{}", v355, Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v358, Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v381, v385)), v49)))), v126))));
-    let v392: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v130, v131)), v133));
-    let v393: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Releases - Spiral Blog"); } LIT.with(|lit| lit.clone()) };
-    let v394: Rc<str> = Rc::<str>::from(v393.replace(&*v1, &*v2));
-    let v395: Rc<str> = Rc::<str>::from(v394.replace(&*v4, &*v5));
-    let v396: Rc<str> = Rc::<str>::from(v395.replace(&*v7, &*v8));
-    let v397: Rc<str> = Rc::<str>::from(v396.replace(&*v10, &*v11));
-    let v403: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v392, v397)), v141)), v143)), v145)), v390)), v148));
-    let v404: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("/index.html"); } LIT.with(|lit| lit.clone()) };
-    let v405: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("showcase/index.html"); } LIT.with(|lit| lit.clone()) };
-    let v406: Rc<str> = Rc::<str>::from(v33.replace(&*v1, &*v2));
-    let v407: Rc<str> = Rc::<str>::from(v406.replace(&*v4, &*v5));
-    let v408: Rc<str> = Rc::<str>::from(v407.replace(&*v7, &*v8));
-    let v409: Rc<str> = Rc::<str>::from(v408.replace(&*v10, &*v11));
-    let v410: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<article><h1 class=\"post-title\">"); } LIT.with(|lit| lit.clone()) };
-    let v411: Rc<str> = Rc::<str>::from(format!("{}{}", v410, v409));
-    let v412: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("</h1>"); } LIT.with(|lit| lit.clone()) };
-    let v413: Rc<str> = Rc::<str>::from(format!("{}{}", v411, v412));
-    let v414: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<p class=\"byline\">"); } LIT.with(|lit| lit.clone()) };
-    let v415: Rc<str> = Rc::<str>::from(format!("{}{}", v413, v414));
-    let v416: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("i574n"); } LIT.with(|lit| lit.clone()) };
-    let v417: Rc<str> = Rc::<str>::from(v416.replace(&*v1, &*v2));
-    let v418: Rc<str> = Rc::<str>::from(v417.replace(&*v4, &*v5));
-    let v419: Rc<str> = Rc::<str>::from(v418.replace(&*v7, &*v8));
-    let v420: Rc<str> = Rc::<str>::from(v419.replace(&*v10, &*v11));
-    let v421: Rc<str> = Rc::<str>::from(format!("{}{}", v415, v420));
-    let v422: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from(" &middot; "); } LIT.with(|lit| lit.clone()) };
-    let v423: Rc<str> = Rc::<str>::from(format!("{}{}", v421, v422));
-    let v424: Rc<str> = Rc::<str>::from(v0.replace(&*v1, &*v2));
-    let v425: Rc<str> = Rc::<str>::from(v424.replace(&*v4, &*v5));
-    let v426: Rc<str> = Rc::<str>::from(v425.replace(&*v7, &*v8));
-    let v427: Rc<str> = Rc::<str>::from(v426.replace(&*v10, &*v11));
-    let v428: Rc<str> = Rc::<str>::from(format!("{}{}", v423, v427));
-    let v429: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("</p>"); } LIT.with(|lit| lit.clone()) };
-    let v430: Rc<str> = Rc::<str>::from(format!("{}{}", v428, v429));
-    let v431: i32 = 1i32;
-    let v432: Rc<str> = format_real_0(v431);
-    let v433: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<li><a href=\"#section-"); } LIT.with(|lit| lit.clone()) };
-    let v434: Rc<str> = Rc::<str>::from(format!("{}{}", v433, v432));
-    let v435: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("\">"); } LIT.with(|lit| lit.clone()) };
-    let v436: Rc<str> = Rc::<str>::from(format!("{}{}", v434, v435));
-    let v437: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Text"); } LIT.with(|lit| lit.clone()) };
-    let v438: Rc<str> = Rc::<str>::from(v437.replace(&*v1, &*v2));
-    let v439: Rc<str> = Rc::<str>::from(v438.replace(&*v4, &*v5));
-    let v440: Rc<str> = Rc::<str>::from(v439.replace(&*v7, &*v8));
-    let v441: Rc<str> = Rc::<str>::from(v440.replace(&*v10, &*v11));
-    let v442: Rc<str> = Rc::<str>::from(format!("{}{}", v436, v441));
-    let v443: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("</a></li>"); } LIT.with(|lit| lit.clone()) };
-    let v444: Rc<str> = Rc::<str>::from(format!("{}{}", v442, v443));
-    let v445: i32 = 2i32;
-    let v446: Rc<str> = format_real_0(v445);
-    let v448: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v433, v446)), v435));
-    let v449: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Code"); } LIT.with(|lit| lit.clone()) };
-    let v450: Rc<str> = Rc::<str>::from(v449.replace(&*v1, &*v2));
-    let v451: Rc<str> = Rc::<str>::from(v450.replace(&*v4, &*v5));
-    let v452: Rc<str> = Rc::<str>::from(v451.replace(&*v7, &*v8));
-    let v453: Rc<str> = Rc::<str>::from(v452.replace(&*v10, &*v11));
-    let v455: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v448, v453)), v443));
-    let v456: i32 = 3i32;
-    let v457: Rc<str> = format_real_0(v456);
-    let v459: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v433, v457)), v435));
-    let v460: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Data"); } LIT.with(|lit| lit.clone()) };
-    let v461: Rc<str> = Rc::<str>::from(v460.replace(&*v1, &*v2));
-    let v462: Rc<str> = Rc::<str>::from(v461.replace(&*v4, &*v5));
-    let v463: Rc<str> = Rc::<str>::from(v462.replace(&*v7, &*v8));
-    let v464: Rc<str> = Rc::<str>::from(v463.replace(&*v10, &*v11));
-    let v466: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v459, v464)), v443));
-    let v467: i32 = 4i32;
-    let v468: Rc<str> = format_real_0(v467);
-    let v470: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v433, v468)), v435));
-    let v471: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Conclusion"); } LIT.with(|lit| lit.clone()) };
-    let v472: Rc<str> = Rc::<str>::from(v471.replace(&*v1, &*v2));
-    let v473: Rc<str> = Rc::<str>::from(v472.replace(&*v4, &*v5));
-    let v474: Rc<str> = Rc::<str>::from(v473.replace(&*v7, &*v8));
-    let v475: Rc<str> = Rc::<str>::from(v474.replace(&*v10, &*v11));
-    let v481: Rc<str> = Rc::<str>::from(format!("{}{}", v444, Rc::<str>::from(format!("{}{}", v455, Rc::<str>::from(format!("{}{}", v466, Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v470, v475)), v443)), v19))))))));
-    let v482: bool = &*v481 == "";
-    let v487: Rc<str> = if v482 {
-        v19.clone()
+    let separator_v0: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("\n"); } LIT.with(|lit| lit.clone()) };
+    let s_v1: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("inl twice f x = f (f x)\ntwice ((+) 1i32) 40i32"); } LIT.with(|lit| lit.clone()) };
+    let mut c: Rc<UH0> = split_list_0(separator_v0.clone(), s_v1.clone());
+    let a_v3: Rc<UH0> = split_list_0(separator_v0.clone(), s_v1);
+    let s_v4: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("2026-10-18"); } LIT.with(|lit| lit.clone()) };
+    let m_v5: US0 = escape_3(s_v4.clone());
+    let b_v6: Rc<str> = markup_text_7(m_v5);
+    let s_v14: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("showcase"); } LIT.with(|lit| lit.clone()) };
+    let m_v15: US0 = escape_3(s_v14.clone());
+    let b_v16: Rc<str> = markup_text_7(m_v15);
+    let s_v19: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Every Block, Once"); } LIT.with(|lit| lit.clone()) };
+    let m_v20: US0 = escape_3(s_v19.clone());
+    let b_v21: Rc<str> = markup_text_7(m_v20);
+    let s_v25: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("A sample post that renders every block the blog engine has."); } LIT.with(|lit| lit.clone()) };
+    let m_v26: US0 = escape_3(s_v25.clone());
+    let b_v27: Rc<str> = markup_text_7(m_v26);
+    let m_v33: US0 = escape_3(s_v4.clone());
+    let b_v34: Rc<str> = markup_text_7(m_v33);
+    let m_v42: US0 = escape_3(s_v14.clone());
+    let b_v43: Rc<str> = markup_text_7(m_v42);
+    let m_v46: US0 = escape_3(s_v19.clone());
+    let b_v47: Rc<str> = markup_text_7(m_v46);
+    let m_v51: US0 = escape_3(s_v25.clone());
+    let b_v52: Rc<str> = markup_text_7(m_v51);
+    let m_v56: US0 = escape_3(s_v4.clone());
+    let b_v57: Rc<str> = markup_text_7(m_v56);
+    let s_v65: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("showcase-release"); } LIT.with(|lit| lit.clone()) };
+    let m_v66: US0 = escape_3(s_v65.clone());
+    let b_v67: Rc<str> = markup_text_7(m_v66);
+    let s_v70: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Engine Release Notes"); } LIT.with(|lit| lit.clone()) };
+    let m_v71: US0 = escape_3(s_v70.clone());
+    let b_v72: Rc<str> = markup_text_7(m_v71);
+    let s_v76: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("A sample release entry, so the Releases tab has content."); } LIT.with(|lit| lit.clone()) };
+    let m_v77: US0 = escape_3(s_v76.clone());
+    let b_v78: Rc<str> = markup_text_7(m_v77);
+    let s_v84: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Spiral Blog"); } LIT.with(|lit| lit.clone()) };
+    let m_v85: US0 = escape_3(s_v84.clone());
+    let b_v86: Rc<str> = markup_text_7(m_v85);
+    let s_v89: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("https://i574n.github.io/blog/"); } LIT.with(|lit| lit.clone()) };
+    let m_v90: US0 = escape_3(s_v89);
+    let canonical_v91: Rc<str> = markup_text_7(m_v90);
+    let s_v92: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Articles and release notes about the Spiral language and its tools."); } LIT.with(|lit| lit.clone()) };
+    let m_v93: US0 = escape_3(s_v92.clone());
+    let b_v94: Rc<str> = markup_text_7(m_v93);
+    let m_v103: US0 = escape_3(s_v84.clone());
+    let b_v104: Rc<str> = markup_text_7(m_v103);
+    let m_v108: US0 = escape_3(s_v92.clone());
+    let b_v109: Rc<str> = markup_text_7(m_v108);
+    let a_v112: Rc<str> = string_concat(&["<meta name=\"description\" content=\"", &*b_v94, "\"><link rel=\"canonical\" href=\"", &*canonical_v91, "\"><link rel=\"alternate\" type=\"application/rss+xml\" title=\"Spiral Blog\" href=\"/blog/rss.xml\"><meta property=\"og:title\" content=\"", &*b_v104, "\"><meta property=\"og:description\" content=\"", &*b_v109, "\">"]);
+    let m_v113: US0 = escape_3(canonical_v91);
+    let b_v114: Rc<str> = markup_text_7(m_v113);
+    let s_v118: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("website"); } LIT.with(|lit| lit.clone()) };
+    let m_v119: US0 = escape_3(s_v118.clone());
+    let b_v120: Rc<str> = markup_text_7(m_v119);
+    let mut index_page: Rc<str> = string_concat(&["<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>", &*b_v86, "</title>", &*a_v112, "<meta property=\"og:url\" content=\"", &*b_v114, "\"><meta property=\"og:type\" content=\"", &*b_v120, "\"><link rel=\"stylesheet\" href=\"/blog/style.css\"></head><body><header><a class=\"home\" href=\"/blog/\">Spiral Blog</a></header><main><nav class=\"tabs\"><a href=\"/blog/\">Everything</a><a href=\"/blog/articles/\">Articles</a><a href=\"/blog/releases/\">Releases</a></nav><section class=\"featured\"><span class=\"badge\">Latest</span><li class=\"post\"><time>", &*b_v6, "</time><span class=\"kind\"></span><a href=\"/blog/", &*b_v16, "/\">", &*b_v21, "</a><p>", &*b_v27, "</p></li></section><h2 class=\"year\">2026</h2><ul><li class=\"post\"><time>", &*b_v34, "</time><span class=\"kind\"></span><a href=\"/blog/", &*b_v43, "/\">", &*b_v47, "</a><p>", &*b_v52, "</p></li><li class=\"post\"><time>", &*b_v57, "</time><span class=\"kind\">Release</span><a href=\"/blog/", &*b_v67, "/\">", &*b_v72, "</a><p>", &*b_v78, "</p></li></ul></main></body></html>"]);
+    let mut acc_v133: Rc<RefCell<Vec<Rc<str>>>> = Rc::new(RefCell::new(Vec::new()));
+    let v134: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("--ink: #1d1b2e;"); } LIT.with(|lit| lit.clone()) };
+    acc_v133.borrow_mut().push(v134);
+    let v135: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("--paper: #faf8f2;"); } LIT.with(|lit| lit.clone()) };
+    acc_v133.borrow_mut().push(v135);
+    let v136: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("--accent: #6b4fd8;"); } LIT.with(|lit| lit.clone()) };
+    acc_v133.borrow_mut().push(v136);
+    let v137: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("--muted: #6f6a80;"); } LIT.with(|lit| lit.clone()) };
+    acc_v133.borrow_mut().push(v137);
+    let v138: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("--rule: #e4dfd2;"); } LIT.with(|lit| lit.clone()) };
+    acc_v133.borrow_mut().push(v138);
+    let backend_v139: Rc<Vec<Rc<str>>> = Rc::new(acc_v133.borrow().clone());
+    let items_v140: Rc<RefCell<Vec<Rc<str>>>> = SpiralArray::sa_from_vec((backend_v139).as_ref().clone());
+    let separator_v141: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from(" "); } LIT.with(|lit| lit.clone()) };
+    let b_v142: Rc<str> = Rc::<str>::from((*items_v140.borrow()).join(&*separator_v141));
+    let backend_v144: Rc<str> = string_concat(&[":root { ", &*b_v142, " }"]);
+    let mut acc_v145: Rc<RefCell<Vec<Rc<str>>>> = Rc::new(RefCell::new(Vec::new()));
+    let v146: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("box-sizing: border-box;"); } LIT.with(|lit| lit.clone()) };
+    acc_v145.borrow_mut().push(v146);
+    let backend_v147: Rc<Vec<Rc<str>>> = Rc::new(acc_v145.borrow().clone());
+    let items_v148: Rc<RefCell<Vec<Rc<str>>>> = SpiralArray::sa_from_vec((backend_v147).as_ref().clone());
+    let b_v149: Rc<str> = Rc::<str>::from((*items_v148.borrow()).join(&*separator_v141));
+    let backend_v151: Rc<str> = string_concat(&["* { ", &*b_v149, " }"]);
+    let mut acc_v152: Rc<RefCell<Vec<Rc<str>>>> = Rc::new(RefCell::new(Vec::new()));
+    let v153: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("margin: 0;"); } LIT.with(|lit| lit.clone()) };
+    acc_v152.borrow_mut().push(v153);
+    let v154: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("background: var(--paper);"); } LIT.with(|lit| lit.clone()) };
+    acc_v152.borrow_mut().push(v154);
+    let v155: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("color: var(--ink);"); } LIT.with(|lit| lit.clone()) };
+    acc_v152.borrow_mut().push(v155.clone());
+    let v156: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("font: 17px/1.65 system-ui, sans-serif;"); } LIT.with(|lit| lit.clone()) };
+    acc_v152.borrow_mut().push(v156);
+    let backend_v157: Rc<Vec<Rc<str>>> = Rc::new(acc_v152.borrow().clone());
+    let items_v158: Rc<RefCell<Vec<Rc<str>>>> = SpiralArray::sa_from_vec((backend_v157).as_ref().clone());
+    let b_v159: Rc<str> = Rc::<str>::from((*items_v158.borrow()).join(&*separator_v141));
+    let backend_v161: Rc<str> = string_concat(&["body { ", &*b_v159, " }"]);
+    let mut acc_v162: Rc<RefCell<Vec<Rc<str>>>> = Rc::new(RefCell::new(Vec::new()));
+    let v163: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("padding: 18px 24px;"); } LIT.with(|lit| lit.clone()) };
+    acc_v162.borrow_mut().push(v163);
+    let v164: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("border-bottom: 1px solid var(--rule);"); } LIT.with(|lit| lit.clone()) };
+    acc_v162.borrow_mut().push(v164.clone());
+    let backend_v165: Rc<Vec<Rc<str>>> = Rc::new(acc_v162.borrow().clone());
+    let items_v166: Rc<RefCell<Vec<Rc<str>>>> = SpiralArray::sa_from_vec((backend_v165).as_ref().clone());
+    let b_v167: Rc<str> = Rc::<str>::from((*items_v166.borrow()).join(&*separator_v141));
+    let backend_v169: Rc<str> = string_concat(&["header { ", &*b_v167, " }"]);
+    let mut acc_v170: Rc<RefCell<Vec<Rc<str>>>> = Rc::new(RefCell::new(Vec::new()));
+    acc_v170.borrow_mut().push(v155.clone());
+    let v171: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("font-weight: 700;"); } LIT.with(|lit| lit.clone()) };
+    acc_v170.borrow_mut().push(v171.clone());
+    let v172: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("text-decoration: none;"); } LIT.with(|lit| lit.clone()) };
+    acc_v170.borrow_mut().push(v172.clone());
+    let backend_v173: Rc<Vec<Rc<str>>> = Rc::new(acc_v170.borrow().clone());
+    let items_v174: Rc<RefCell<Vec<Rc<str>>>> = SpiralArray::sa_from_vec((backend_v173).as_ref().clone());
+    let b_v175: Rc<str> = Rc::<str>::from((*items_v174.borrow()).join(&*separator_v141));
+    let backend_v177: Rc<str> = string_concat(&["header .home { ", &*b_v175, " }"]);
+    let mut acc_v178: Rc<RefCell<Vec<Rc<str>>>> = Rc::new(RefCell::new(Vec::new()));
+    let v179: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("max-width: 760px;"); } LIT.with(|lit| lit.clone()) };
+    acc_v178.borrow_mut().push(v179);
+    let v180: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("margin: 0 auto;"); } LIT.with(|lit| lit.clone()) };
+    acc_v178.borrow_mut().push(v180);
+    let v181: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("padding: 32px 24px 80px;"); } LIT.with(|lit| lit.clone()) };
+    acc_v178.borrow_mut().push(v181);
+    let backend_v182: Rc<Vec<Rc<str>>> = Rc::new(acc_v178.borrow().clone());
+    let items_v183: Rc<RefCell<Vec<Rc<str>>>> = SpiralArray::sa_from_vec((backend_v182).as_ref().clone());
+    let b_v184: Rc<str> = Rc::<str>::from((*items_v183.borrow()).join(&*separator_v141));
+    let backend_v186: Rc<str> = string_concat(&["main { ", &*b_v184, " }"]);
+    let mut acc_v187: Rc<RefCell<Vec<Rc<str>>>> = Rc::new(RefCell::new(Vec::new()));
+    acc_v187.borrow_mut().push(backend_v144);
+    acc_v187.borrow_mut().push(backend_v151);
+    acc_v187.borrow_mut().push(backend_v161);
+    acc_v187.borrow_mut().push(backend_v169);
+    acc_v187.borrow_mut().push(backend_v177);
+    acc_v187.borrow_mut().push(backend_v186);
+    let backend_v188: Rc<Vec<Rc<str>>> = Rc::new(acc_v187.borrow().clone());
+    let items_v189: Rc<RefCell<Vec<Rc<str>>>> = SpiralArray::sa_from_vec((backend_v188).as_ref().clone());
+    let backend_v190: Rc<str> = Rc::<str>::from((*items_v189.borrow()).join(&*separator_v0));
+    let mut acc_v191: Rc<RefCell<Vec<Rc<str>>>> = Rc::new(RefCell::new(Vec::new()));
+    let v192: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("display: flex;"); } LIT.with(|lit| lit.clone()) };
+    acc_v191.borrow_mut().push(v192);
+    let v193: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("gap: 20px;"); } LIT.with(|lit| lit.clone()) };
+    acc_v191.borrow_mut().push(v193);
+    let v194: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("margin-bottom: 28px;"); } LIT.with(|lit| lit.clone()) };
+    acc_v191.borrow_mut().push(v194);
+    let backend_v195: Rc<Vec<Rc<str>>> = Rc::new(acc_v191.borrow().clone());
+    let items_v196: Rc<RefCell<Vec<Rc<str>>>> = SpiralArray::sa_from_vec((backend_v195).as_ref().clone());
+    let b_v197: Rc<str> = Rc::<str>::from((*items_v196.borrow()).join(&*separator_v141));
+    let backend_v199: Rc<str> = string_concat(&[".tabs { ", &*b_v197, " }"]);
+    let mut acc_v200: Rc<RefCell<Vec<Rc<str>>>> = Rc::new(RefCell::new(Vec::new()));
+    let v201: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("color: var(--muted);"); } LIT.with(|lit| lit.clone()) };
+    acc_v200.borrow_mut().push(v201.clone());
+    acc_v200.borrow_mut().push(v172);
+    let backend_v202: Rc<Vec<Rc<str>>> = Rc::new(acc_v200.borrow().clone());
+    let items_v203: Rc<RefCell<Vec<Rc<str>>>> = SpiralArray::sa_from_vec((backend_v202).as_ref().clone());
+    let b_v204: Rc<str> = Rc::<str>::from((*items_v203.borrow()).join(&*separator_v141));
+    let backend_v206: Rc<str> = string_concat(&[".tabs a { ", &*b_v204, " }"]);
+    let mut acc_v207: Rc<RefCell<Vec<Rc<str>>>> = Rc::new(RefCell::new(Vec::new()));
+    let v208: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("border: 1px solid var(--rule);"); } LIT.with(|lit| lit.clone()) };
+    acc_v207.borrow_mut().push(v208);
+    let v209: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("border-radius: 12px;"); } LIT.with(|lit| lit.clone()) };
+    acc_v207.borrow_mut().push(v209);
+    let v210: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("padding: 20px;"); } LIT.with(|lit| lit.clone()) };
+    acc_v207.borrow_mut().push(v210);
+    let v211: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("margin-bottom: 36px;"); } LIT.with(|lit| lit.clone()) };
+    acc_v207.borrow_mut().push(v211);
+    let backend_v212: Rc<Vec<Rc<str>>> = Rc::new(acc_v207.borrow().clone());
+    let items_v213: Rc<RefCell<Vec<Rc<str>>>> = SpiralArray::sa_from_vec((backend_v212).as_ref().clone());
+    let b_v214: Rc<str> = Rc::<str>::from((*items_v213.borrow()).join(&*separator_v141));
+    let backend_v216: Rc<str> = string_concat(&[".featured { ", &*b_v214, " }"]);
+    let mut acc_v217: Rc<RefCell<Vec<Rc<str>>>> = Rc::new(RefCell::new(Vec::new()));
+    let v218: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("color: var(--accent);"); } LIT.with(|lit| lit.clone()) };
+    acc_v217.borrow_mut().push(v218.clone());
+    let v219: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("font-size: 13px;"); } LIT.with(|lit| lit.clone()) };
+    acc_v217.borrow_mut().push(v219);
+    acc_v217.borrow_mut().push(v171);
+    let v220: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("text-transform: uppercase;"); } LIT.with(|lit| lit.clone()) };
+    acc_v217.borrow_mut().push(v220);
+    let backend_v221: Rc<Vec<Rc<str>>> = Rc::new(acc_v217.borrow().clone());
+    let items_v222: Rc<RefCell<Vec<Rc<str>>>> = SpiralArray::sa_from_vec((backend_v221).as_ref().clone());
+    let b_v223: Rc<str> = Rc::<str>::from((*items_v222.borrow()).join(&*separator_v141));
+    let backend_v225: Rc<str> = string_concat(&[".badge { ", &*b_v223, " }"]);
+    let mut acc_v226: Rc<RefCell<Vec<Rc<str>>>> = Rc::new(RefCell::new(Vec::new()));
+    let v227: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("font-size: 15px;"); } LIT.with(|lit| lit.clone()) };
+    acc_v226.borrow_mut().push(v227.clone());
+    acc_v226.borrow_mut().push(v201.clone());
+    acc_v226.borrow_mut().push(v164.clone());
+    let v228: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("padding-bottom: 6px;"); } LIT.with(|lit| lit.clone()) };
+    acc_v226.borrow_mut().push(v228);
+    let backend_v229: Rc<Vec<Rc<str>>> = Rc::new(acc_v226.borrow().clone());
+    let items_v230: Rc<RefCell<Vec<Rc<str>>>> = SpiralArray::sa_from_vec((backend_v229).as_ref().clone());
+    let b_v231: Rc<str> = Rc::<str>::from((*items_v230.borrow()).join(&*separator_v141));
+    let backend_v233: Rc<str> = string_concat(&[".year { ", &*b_v231, " }"]);
+    let mut acc_v234: Rc<RefCell<Vec<Rc<str>>>> = Rc::new(RefCell::new(Vec::new()));
+    let v235: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("list-style: none;"); } LIT.with(|lit| lit.clone()) };
+    acc_v234.borrow_mut().push(v235);
+    let v236: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("padding: 0;"); } LIT.with(|lit| lit.clone()) };
+    acc_v234.borrow_mut().push(v236);
+    let backend_v237: Rc<Vec<Rc<str>>> = Rc::new(acc_v234.borrow().clone());
+    let items_v238: Rc<RefCell<Vec<Rc<str>>>> = SpiralArray::sa_from_vec((backend_v237).as_ref().clone());
+    let b_v239: Rc<str> = Rc::<str>::from((*items_v238.borrow()).join(&*separator_v141));
+    let backend_v241: Rc<str> = string_concat(&["ul { ", &*b_v239, " }"]);
+    let mut acc_v242: Rc<RefCell<Vec<Rc<str>>>> = Rc::new(RefCell::new(Vec::new()));
+    acc_v242.borrow_mut().push(v201.clone());
+    let v243: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("font-size: 14px;"); } LIT.with(|lit| lit.clone()) };
+    acc_v242.borrow_mut().push(v243.clone());
+    let v244: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("margin-right: 12px;"); } LIT.with(|lit| lit.clone()) };
+    acc_v242.borrow_mut().push(v244);
+    let backend_v245: Rc<Vec<Rc<str>>> = Rc::new(acc_v242.borrow().clone());
+    let items_v246: Rc<RefCell<Vec<Rc<str>>>> = SpiralArray::sa_from_vec((backend_v245).as_ref().clone());
+    let b_v247: Rc<str> = Rc::<str>::from((*items_v246.borrow()).join(&*separator_v141));
+    let backend_v249: Rc<str> = string_concat(&[".post time, .kind { ", &*b_v247, " }"]);
+    let mut acc_v250: Rc<RefCell<Vec<Rc<str>>>> = Rc::new(RefCell::new(Vec::new()));
+    acc_v250.borrow_mut().push(v155);
+    let v251: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("font-weight: 600;"); } LIT.with(|lit| lit.clone()) };
+    acc_v250.borrow_mut().push(v251);
+    let backend_v252: Rc<Vec<Rc<str>>> = Rc::new(acc_v250.borrow().clone());
+    let items_v253: Rc<RefCell<Vec<Rc<str>>>> = SpiralArray::sa_from_vec((backend_v252).as_ref().clone());
+    let b_v254: Rc<str> = Rc::<str>::from((*items_v253.borrow()).join(&*separator_v141));
+    let backend_v256: Rc<str> = string_concat(&[".post a { ", &*b_v254, " }"]);
+    let mut acc_v257: Rc<RefCell<Vec<Rc<str>>>> = Rc::new(RefCell::new(Vec::new()));
+    acc_v257.borrow_mut().push(backend_v199);
+    acc_v257.borrow_mut().push(backend_v206);
+    acc_v257.borrow_mut().push(backend_v216);
+    acc_v257.borrow_mut().push(backend_v225);
+    acc_v257.borrow_mut().push(backend_v233);
+    acc_v257.borrow_mut().push(backend_v241);
+    acc_v257.borrow_mut().push(backend_v249);
+    acc_v257.borrow_mut().push(backend_v256);
+    let backend_v258: Rc<Vec<Rc<str>>> = Rc::new(acc_v257.borrow().clone());
+    let items_v259: Rc<RefCell<Vec<Rc<str>>>> = SpiralArray::sa_from_vec((backend_v258).as_ref().clone());
+    let backend_v260: Rc<str> = Rc::<str>::from((*items_v259.borrow()).join(&*separator_v0));
+    let mut acc_v261: Rc<RefCell<Vec<Rc<str>>>> = Rc::new(RefCell::new(Vec::new()));
+    let v262: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("font-size: 42px;"); } LIT.with(|lit| lit.clone()) };
+    acc_v261.borrow_mut().push(v262);
+    let v263: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("line-height: 1.15;"); } LIT.with(|lit| lit.clone()) };
+    acc_v261.borrow_mut().push(v263);
+    let v264: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("margin: 0 0 12px;"); } LIT.with(|lit| lit.clone()) };
+    acc_v261.borrow_mut().push(v264);
+    let v265: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("padding-bottom: 14px;"); } LIT.with(|lit| lit.clone()) };
+    acc_v261.borrow_mut().push(v265);
+    let v266: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("border-bottom: 4px solid var(--accent);"); } LIT.with(|lit| lit.clone()) };
+    acc_v261.borrow_mut().push(v266);
+    let backend_v267: Rc<Vec<Rc<str>>> = Rc::new(acc_v261.borrow().clone());
+    let items_v268: Rc<RefCell<Vec<Rc<str>>>> = SpiralArray::sa_from_vec((backend_v267).as_ref().clone());
+    let b_v269: Rc<str> = Rc::<str>::from((*items_v268.borrow()).join(&*separator_v141));
+    let backend_v271: Rc<str> = string_concat(&[".post-title { ", &*b_v269, " }"]);
+    let mut acc_v272: Rc<RefCell<Vec<Rc<str>>>> = Rc::new(RefCell::new(Vec::new()));
+    acc_v272.borrow_mut().push(v201.clone());
+    let backend_v273: Rc<Vec<Rc<str>>> = Rc::new(acc_v272.borrow().clone());
+    let items_v274: Rc<RefCell<Vec<Rc<str>>>> = SpiralArray::sa_from_vec((backend_v273).as_ref().clone());
+    let b_v275: Rc<str> = Rc::<str>::from((*items_v274.borrow()).join(&*separator_v141));
+    let backend_v277: Rc<str> = string_concat(&[".byline { ", &*b_v275, " }"]);
+    let mut acc_v278: Rc<RefCell<Vec<Rc<str>>>> = Rc::new(RefCell::new(Vec::new()));
+    let v279: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("border-left: 3px solid var(--rule);"); } LIT.with(|lit| lit.clone()) };
+    acc_v278.borrow_mut().push(v279);
+    let v280: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("padding-left: 16px;"); } LIT.with(|lit| lit.clone()) };
+    acc_v278.borrow_mut().push(v280);
+    let v281: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("margin: 28px 0;"); } LIT.with(|lit| lit.clone()) };
+    acc_v278.borrow_mut().push(v281);
+    acc_v278.borrow_mut().push(v227);
+    let backend_v282: Rc<Vec<Rc<str>>> = Rc::new(acc_v278.borrow().clone());
+    let items_v283: Rc<RefCell<Vec<Rc<str>>>> = SpiralArray::sa_from_vec((backend_v282).as_ref().clone());
+    let b_v284: Rc<str> = Rc::<str>::from((*items_v283.borrow()).join(&*separator_v141));
+    let backend_v286: Rc<str> = string_concat(&[".toc { ", &*b_v284, " }"]);
+    let mut acc_v287: Rc<RefCell<Vec<Rc<str>>>> = Rc::new(RefCell::new(Vec::new()));
+    let v288: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("border: 0;"); } LIT.with(|lit| lit.clone()) };
+    acc_v287.borrow_mut().push(v288);
+    let v289: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("text-align: center;"); } LIT.with(|lit| lit.clone()) };
+    acc_v287.borrow_mut().push(v289);
+    let v290: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("margin: 40px 0;"); } LIT.with(|lit| lit.clone()) };
+    acc_v287.borrow_mut().push(v290);
+    let backend_v291: Rc<Vec<Rc<str>>> = Rc::new(acc_v287.borrow().clone());
+    let items_v292: Rc<RefCell<Vec<Rc<str>>>> = SpiralArray::sa_from_vec((backend_v291).as_ref().clone());
+    let b_v293: Rc<str> = Rc::<str>::from((*items_v292.borrow()).join(&*separator_v141));
+    let backend_v295: Rc<str> = string_concat(&[".section-rule { ", &*b_v293, " }"]);
+    let mut acc_v296: Rc<RefCell<Vec<Rc<str>>>> = Rc::new(RefCell::new(Vec::new()));
+    let v297: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("content: \"* * *\";"); } LIT.with(|lit| lit.clone()) };
+    acc_v296.borrow_mut().push(v297);
+    acc_v296.borrow_mut().push(v201);
+    let v298: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("letter-spacing: 8px;"); } LIT.with(|lit| lit.clone()) };
+    acc_v296.borrow_mut().push(v298);
+    let backend_v299: Rc<Vec<Rc<str>>> = Rc::new(acc_v296.borrow().clone());
+    let items_v300: Rc<RefCell<Vec<Rc<str>>>> = SpiralArray::sa_from_vec((backend_v299).as_ref().clone());
+    let b_v301: Rc<str> = Rc::<str>::from((*items_v300.borrow()).join(&*separator_v141));
+    let backend_v303: Rc<str> = string_concat(&[".section-rule::before { ", &*b_v301, " }"]);
+    let mut acc_v304: Rc<RefCell<Vec<Rc<str>>>> = Rc::new(RefCell::new(Vec::new()));
+    let v305: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("background: #16141f;"); } LIT.with(|lit| lit.clone()) };
+    acc_v304.borrow_mut().push(v305);
+    let v306: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("color: #ece8f8;"); } LIT.with(|lit| lit.clone()) };
+    acc_v304.borrow_mut().push(v306);
+    let v307: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("padding: 16px;"); } LIT.with(|lit| lit.clone()) };
+    acc_v304.borrow_mut().push(v307);
+    let v308: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("border-radius: 8px;"); } LIT.with(|lit| lit.clone()) };
+    acc_v304.borrow_mut().push(v308);
+    let v309: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("overflow-x: auto;"); } LIT.with(|lit| lit.clone()) };
+    acc_v304.borrow_mut().push(v309);
+    acc_v304.borrow_mut().push(v243);
+    let backend_v310: Rc<Vec<Rc<str>>> = Rc::new(acc_v304.borrow().clone());
+    let items_v311: Rc<RefCell<Vec<Rc<str>>>> = SpiralArray::sa_from_vec((backend_v310).as_ref().clone());
+    let b_v312: Rc<str> = Rc::<str>::from((*items_v311.borrow()).join(&*separator_v141));
+    let backend_v314: Rc<str> = string_concat(&["pre { ", &*b_v312, " }"]);
+    let mut acc_v315: Rc<RefCell<Vec<Rc<str>>>> = Rc::new(RefCell::new(Vec::new()));
+    acc_v315.borrow_mut().push(v218);
+    let backend_v316: Rc<Vec<Rc<str>>> = Rc::new(acc_v315.borrow().clone());
+    let items_v317: Rc<RefCell<Vec<Rc<str>>>> = SpiralArray::sa_from_vec((backend_v316).as_ref().clone());
+    let b_v318: Rc<str> = Rc::<str>::from((*items_v317.borrow()).join(&*separator_v141));
+    let backend_v320: Rc<str> = string_concat(&[".terminal .prompt { ", &*b_v318, " }"]);
+    let mut acc_v321: Rc<RefCell<Vec<Rc<str>>>> = Rc::new(RefCell::new(Vec::new()));
+    let v322: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("border-collapse: collapse;"); } LIT.with(|lit| lit.clone()) };
+    acc_v321.borrow_mut().push(v322);
+    let v323: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("width: 100%;"); } LIT.with(|lit| lit.clone()) };
+    acc_v321.borrow_mut().push(v323);
+    let v324: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("margin: 20px 0;"); } LIT.with(|lit| lit.clone()) };
+    acc_v321.borrow_mut().push(v324);
+    let backend_v325: Rc<Vec<Rc<str>>> = Rc::new(acc_v321.borrow().clone());
+    let items_v326: Rc<RefCell<Vec<Rc<str>>>> = SpiralArray::sa_from_vec((backend_v325).as_ref().clone());
+    let b_v327: Rc<str> = Rc::<str>::from((*items_v326.borrow()).join(&*separator_v141));
+    let backend_v329: Rc<str> = string_concat(&["table { ", &*b_v327, " }"]);
+    let mut acc_v330: Rc<RefCell<Vec<Rc<str>>>> = Rc::new(RefCell::new(Vec::new()));
+    acc_v330.borrow_mut().push(v164);
+    let v331: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("padding: 8px 10px;"); } LIT.with(|lit| lit.clone()) };
+    acc_v330.borrow_mut().push(v331);
+    let v332: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("text-align: left;"); } LIT.with(|lit| lit.clone()) };
+    acc_v330.borrow_mut().push(v332);
+    let backend_v333: Rc<Vec<Rc<str>>> = Rc::new(acc_v330.borrow().clone());
+    let items_v334: Rc<RefCell<Vec<Rc<str>>>> = SpiralArray::sa_from_vec((backend_v333).as_ref().clone());
+    let b_v335: Rc<str> = Rc::<str>::from((*items_v334.borrow()).join(&*separator_v141));
+    let backend_v337: Rc<str> = string_concat(&["th, td { ", &*b_v335, " }"]);
+    let mut acc_v338: Rc<RefCell<Vec<Rc<str>>>> = Rc::new(RefCell::new(Vec::new()));
+    let v339: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("border-left: 4px solid #d8a14f;"); } LIT.with(|lit| lit.clone()) };
+    acc_v338.borrow_mut().push(v339);
+    let v340: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("background: #fbf1df;"); } LIT.with(|lit| lit.clone()) };
+    acc_v338.borrow_mut().push(v340);
+    let v341: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("padding: 12px 16px;"); } LIT.with(|lit| lit.clone()) };
+    acc_v338.borrow_mut().push(v341);
+    let v342: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("border-radius: 4px;"); } LIT.with(|lit| lit.clone()) };
+    acc_v338.borrow_mut().push(v342);
+    let backend_v343: Rc<Vec<Rc<str>>> = Rc::new(acc_v338.borrow().clone());
+    let items_v344: Rc<RefCell<Vec<Rc<str>>>> = SpiralArray::sa_from_vec((backend_v343).as_ref().clone());
+    let b_v345: Rc<str> = Rc::<str>::from((*items_v344.borrow()).join(&*separator_v141));
+    let backend_v347: Rc<str> = string_concat(&[".note { ", &*b_v345, " }"]);
+    let mut acc_v348: Rc<RefCell<Vec<Rc<str>>>> = Rc::new(RefCell::new(Vec::new()));
+    acc_v348.borrow_mut().push(backend_v271);
+    acc_v348.borrow_mut().push(backend_v277);
+    acc_v348.borrow_mut().push(backend_v286);
+    acc_v348.borrow_mut().push(backend_v295);
+    acc_v348.borrow_mut().push(backend_v303);
+    acc_v348.borrow_mut().push(backend_v314);
+    acc_v348.borrow_mut().push(backend_v320);
+    acc_v348.borrow_mut().push(backend_v329);
+    acc_v348.borrow_mut().push(backend_v337);
+    acc_v348.borrow_mut().push(backend_v347);
+    let backend_v349: Rc<Vec<Rc<str>>> = Rc::new(acc_v348.borrow().clone());
+    let items_v350: Rc<RefCell<Vec<Rc<str>>>> = SpiralArray::sa_from_vec((backend_v349).as_ref().clone());
+    let backend_v351: Rc<str> = Rc::<str>::from((*items_v350.borrow()).join(&*separator_v0));
+    let mut acc_v352: Rc<RefCell<Vec<Rc<str>>>> = Rc::new(RefCell::new(Vec::new()));
+    acc_v352.borrow_mut().push(backend_v190);
+    acc_v352.borrow_mut().push(backend_v260);
+    acc_v352.borrow_mut().push(backend_v351);
+    let backend_v353: Rc<Vec<Rc<str>>> = Rc::new(acc_v352.borrow().clone());
+    let items_v354: Rc<RefCell<Vec<Rc<str>>>> = SpiralArray::sa_from_vec((backend_v353).as_ref().clone());
+    let mut stylesheet: Rc<str> = Rc::<str>::from((*items_v354.borrow()).join(&*separator_v0));
+    let m_v356: US0 = escape_3(s_v84.clone());
+    let b_v357: Rc<str> = markup_text_7(m_v356);
+    let m_v362: US0 = escape_3(s_v84);
+    let b_v363: Rc<str> = markup_text_7(m_v362);
+    let m_v366: US0 = escape_3(s_v14.clone());
+    let b_v367: Rc<str> = markup_text_7(m_v366);
+    let link_v369: Rc<str> = string_concat(&["https://i574n.github.io/blog/", &*b_v367, "/"]);
+    let m_v370: US0 = escape_3(s_v19.clone());
+    let b_v371: Rc<str> = markup_text_7(m_v370);
+    let m_v379: US0 = escape_3(s_v4.clone());
+    let b_v380: Rc<str> = markup_text_7(m_v379);
+    let m_v383: US0 = escape_3(s_v25.clone());
+    let b_v384: Rc<str> = markup_text_7(m_v383);
+    let m_v387: US0 = escape_3(s_v65.clone());
+    let b_v388: Rc<str> = markup_text_7(m_v387);
+    let link_v390: Rc<str> = string_concat(&["https://i574n.github.io/blog/", &*b_v388, "/"]);
+    let m_v391: US0 = escape_3(s_v70.clone());
+    let b_v392: Rc<str> = markup_text_7(m_v391);
+    let m_v400: US0 = escape_3(s_v4.clone());
+    let b_v401: Rc<str> = markup_text_7(m_v400);
+    let m_v404: US0 = escape_3(s_v76.clone());
+    let b_v405: Rc<str> = markup_text_7(m_v404);
+    let mut feed: Rc<str> = string_concat(&["<?xml version=\"1.0\" encoding=\"UTF-8\"?><rss version=\"2.0\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><channel><title>", &*b_v357, "</title><link>https://i574n.github.io/blog/</link><description>", &*b_v363, "</description><item><title>", &*b_v371, "</title><link>", &*link_v369, "</link><guid>", &*link_v369, "</guid><dc:date>", &*b_v380, "</dc:date><description>", &*b_v384, "</description></item><item><title>", &*b_v392, "</title><link>", &*link_v390, "</link><guid>", &*link_v390, "</guid><dc:date>", &*b_v401, "</dc:date><description>", &*b_v405, "</description></item></channel></rss>"]);
+    let m_v412: US0 = escape_3(s_v4.clone());
+    let b_v413: Rc<str> = markup_text_7(m_v412);
+    let m_v421: US0 = escape_3(s_v14.clone());
+    let b_v422: Rc<str> = markup_text_7(m_v421);
+    let m_v425: US0 = escape_3(s_v19.clone());
+    let b_v426: Rc<str> = markup_text_7(m_v425);
+    let m_v430: US0 = escape_3(s_v25.clone());
+    let b_v431: Rc<str> = markup_text_7(m_v430);
+    let m_v437: US0 = escape_3(s_v4.clone());
+    let b_v438: Rc<str> = markup_text_7(m_v437);
+    let m_v446: US0 = escape_3(s_v14);
+    let b_v447: Rc<str> = markup_text_7(m_v446);
+    let m_v450: US0 = escape_3(s_v19.clone());
+    let b_v451: Rc<str> = markup_text_7(m_v450);
+    let m_v455: US0 = escape_3(s_v25.clone());
+    let b_v456: Rc<str> = markup_text_7(m_v455);
+    let s_v462: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Articles - Spiral Blog"); } LIT.with(|lit| lit.clone()) };
+    let m_v463: US0 = escape_3(s_v462.clone());
+    let b_v464: Rc<str> = markup_text_7(m_v463);
+    let s_v467: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("https://i574n.github.io/blog/articles/"); } LIT.with(|lit| lit.clone()) };
+    let m_v468: US0 = escape_3(s_v467);
+    let canonical_v469: Rc<str> = markup_text_7(m_v468);
+    let m_v470: US0 = escape_3(s_v92.clone());
+    let b_v471: Rc<str> = markup_text_7(m_v470);
+    let m_v480: US0 = escape_3(s_v462);
+    let b_v481: Rc<str> = markup_text_7(m_v480);
+    let m_v485: US0 = escape_3(s_v92.clone());
+    let b_v486: Rc<str> = markup_text_7(m_v485);
+    let a_v489: Rc<str> = string_concat(&["<meta name=\"description\" content=\"", &*b_v471, "\"><link rel=\"canonical\" href=\"", &*canonical_v469, "\"><link rel=\"alternate\" type=\"application/rss+xml\" title=\"Spiral Blog\" href=\"/blog/rss.xml\"><meta property=\"og:title\" content=\"", &*b_v481, "\"><meta property=\"og:description\" content=\"", &*b_v486, "\">"]);
+    let m_v490: US0 = escape_3(canonical_v469);
+    let b_v491: Rc<str> = markup_text_7(m_v490);
+    let m_v495: US0 = escape_3(s_v118.clone());
+    let b_v496: Rc<str> = markup_text_7(m_v495);
+    let mut articles_page: Rc<str> = string_concat(&["<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>", &*b_v464, "</title>", &*a_v489, "<meta property=\"og:url\" content=\"", &*b_v491, "\"><meta property=\"og:type\" content=\"", &*b_v496, "\"><link rel=\"stylesheet\" href=\"/blog/style.css\"></head><body><header><a class=\"home\" href=\"/blog/\">Spiral Blog</a></header><main><nav class=\"tabs\"><a href=\"/blog/\">Everything</a><a href=\"/blog/articles/\">Articles</a><a href=\"/blog/releases/\">Releases</a></nav><section class=\"featured\"><span class=\"badge\">Latest</span><li class=\"post\"><time>", &*b_v413, "</time><span class=\"kind\"></span><a href=\"/blog/", &*b_v422, "/\">", &*b_v426, "</a><p>", &*b_v431, "</p></li></section><h2 class=\"year\">2026</h2><ul><li class=\"post\"><time>", &*b_v438, "</time><span class=\"kind\"></span><a href=\"/blog/", &*b_v447, "/\">", &*b_v451, "</a><p>", &*b_v456, "</p></li></ul></main></body></html>"]);
+    let m_v509: US0 = escape_3(s_v4.clone());
+    let b_v510: Rc<str> = markup_text_7(m_v509);
+    let m_v518: US0 = escape_3(s_v65.clone());
+    let b_v519: Rc<str> = markup_text_7(m_v518);
+    let m_v522: US0 = escape_3(s_v70.clone());
+    let b_v523: Rc<str> = markup_text_7(m_v522);
+    let m_v527: US0 = escape_3(s_v76.clone());
+    let b_v528: Rc<str> = markup_text_7(m_v527);
+    let m_v534: US0 = escape_3(s_v4.clone());
+    let b_v535: Rc<str> = markup_text_7(m_v534);
+    let m_v543: US0 = escape_3(s_v65);
+    let b_v544: Rc<str> = markup_text_7(m_v543);
+    let m_v547: US0 = escape_3(s_v70.clone());
+    let b_v548: Rc<str> = markup_text_7(m_v547);
+    let m_v552: US0 = escape_3(s_v76.clone());
+    let b_v553: Rc<str> = markup_text_7(m_v552);
+    let s_v559: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Releases - Spiral Blog"); } LIT.with(|lit| lit.clone()) };
+    let m_v560: US0 = escape_3(s_v559.clone());
+    let b_v561: Rc<str> = markup_text_7(m_v560);
+    let s_v564: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("https://i574n.github.io/blog/releases/"); } LIT.with(|lit| lit.clone()) };
+    let m_v565: US0 = escape_3(s_v564);
+    let canonical_v566: Rc<str> = markup_text_7(m_v565);
+    let m_v567: US0 = escape_3(s_v92.clone());
+    let b_v568: Rc<str> = markup_text_7(m_v567);
+    let m_v577: US0 = escape_3(s_v559);
+    let b_v578: Rc<str> = markup_text_7(m_v577);
+    let m_v582: US0 = escape_3(s_v92);
+    let b_v583: Rc<str> = markup_text_7(m_v582);
+    let a_v586: Rc<str> = string_concat(&["<meta name=\"description\" content=\"", &*b_v568, "\"><link rel=\"canonical\" href=\"", &*canonical_v566, "\"><link rel=\"alternate\" type=\"application/rss+xml\" title=\"Spiral Blog\" href=\"/blog/rss.xml\"><meta property=\"og:title\" content=\"", &*b_v578, "\"><meta property=\"og:description\" content=\"", &*b_v583, "\">"]);
+    let m_v587: US0 = escape_3(canonical_v566);
+    let b_v588: Rc<str> = markup_text_7(m_v587);
+    let m_v592: US0 = escape_3(s_v118);
+    let b_v593: Rc<str> = markup_text_7(m_v592);
+    let mut releases_page: Rc<str> = string_concat(&["<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>", &*b_v561, "</title>", &*a_v586, "<meta property=\"og:url\" content=\"", &*b_v588, "\"><meta property=\"og:type\" content=\"", &*b_v593, "\"><link rel=\"stylesheet\" href=\"/blog/style.css\"></head><body><header><a class=\"home\" href=\"/blog/\">Spiral Blog</a></header><main><nav class=\"tabs\"><a href=\"/blog/\">Everything</a><a href=\"/blog/articles/\">Articles</a><a href=\"/blog/releases/\">Releases</a></nav><section class=\"featured\"><span class=\"badge\">Latest</span><li class=\"post\"><time>", &*b_v510, "</time><span class=\"kind\">Release</span><a href=\"/blog/", &*b_v519, "/\">", &*b_v523, "</a><p>", &*b_v528, "</p></li></section><h2 class=\"year\">2026</h2><ul><li class=\"post\"><time>", &*b_v535, "</time><span class=\"kind\">Release</span><a href=\"/blog/", &*b_v544, "/\">", &*b_v548, "</a><p>", &*b_v553, "</p></li></ul></main></body></html>"]);
+    let m_v606: US0 = escape_3(s_v19.clone());
+    let b_v607: Rc<str> = markup_text_7(m_v606);
+    let s_v611: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("i574n"); } LIT.with(|lit| lit.clone()) };
+    let m_v612: US0 = escape_3(s_v611.clone());
+    let b_v613: Rc<str> = markup_text_7(m_v612);
+    let m_v616: US0 = escape_3(s_v4.clone());
+    let b_v617: Rc<str> = markup_text_7(m_v616);
+    let a_v619: Rc<str> = string_concat(&["<article><h1 class=\"post-title\">", &*b_v607, "</h1><p class=\"byline\">", &*b_v613, " &middot; ", &*b_v617, "</p>"]);
+    let x_v620: i32 = 1i32;
+    let b_v621: Rc<str> = format_real_8(x_v620);
+    let v624: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Text"); } LIT.with(|lit| lit.clone()) };
+    let v625: Rc<UH1> = Rc::new(UH1::UH1_Text(v624.clone()));
+    let v626: Rc<UH2> = { thread_local!{ static CASE: Rc<UH2> = Rc::new(UH2::UH2_Nil); } CASE.with(|case| case.clone()) };
+    let xs_v627: Rc<UH2> = Rc::new(UH2::UH2_Cons(v625, v626));
+    let m_v628: US0 = inlines_html_10(xs_v627);
+    let b_v629: Rc<str> = markup_text_7(m_v628);
+    let x_v632: i32 = 2i32;
+    let b_v633: Rc<str> = format_real_8(x_v632);
+    let v636: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Code"); } LIT.with(|lit| lit.clone()) };
+    let v637: Rc<UH1> = Rc::new(UH1::UH1_Text(v636.clone()));
+    let v638: Rc<UH2> = { thread_local!{ static CASE: Rc<UH2> = Rc::new(UH2::UH2_Nil); } CASE.with(|case| case.clone()) };
+    let xs_v639: Rc<UH2> = Rc::new(UH2::UH2_Cons(v637, v638));
+    let m_v640: US0 = inlines_html_10(xs_v639);
+    let b_v641: Rc<str> = markup_text_7(m_v640);
+    let x_v644: i32 = 3i32;
+    let b_v645: Rc<str> = format_real_8(x_v644);
+    let v648: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Data"); } LIT.with(|lit| lit.clone()) };
+    let v649: Rc<UH1> = Rc::new(UH1::UH1_Text(v648.clone()));
+    let v650: Rc<UH2> = { thread_local!{ static CASE: Rc<UH2> = Rc::new(UH2::UH2_Nil); } CASE.with(|case| case.clone()) };
+    let xs_v651: Rc<UH2> = Rc::new(UH2::UH2_Cons(v649, v650));
+    let m_v652: US0 = inlines_html_10(xs_v651);
+    let b_v653: Rc<str> = markup_text_7(m_v652);
+    let x_v656: i32 = 4i32;
+    let b_v657: Rc<str> = format_real_8(x_v656);
+    let v660: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Conclusion"); } LIT.with(|lit| lit.clone()) };
+    let v661: Rc<UH1> = Rc::new(UH1::UH1_Text(v660.clone()));
+    let v662: Rc<UH2> = { thread_local!{ static CASE: Rc<UH2> = Rc::new(UH2::UH2_Nil); } CASE.with(|case| case.clone()) };
+    let xs_v663: Rc<UH2> = Rc::new(UH2::UH2_Cons(v661, v662));
+    let m_v664: US0 = inlines_html_10(xs_v663);
+    let b_v665: Rc<str> = markup_text_7(m_v664);
+    let items_v671: Rc<str> = string_concat(&["<li><a href=\"#section-", &*b_v621, "\">", &*b_v629, "</a></li><li><a href=\"#section-", &*b_v633, "\">", &*b_v641, "</a></li><li><a href=\"#section-", &*b_v645, "\">", &*b_v653, "</a></li><li><a href=\"#section-", &*b_v657, "\">", &*b_v665, "</a></li>"]);
+    let v672: bool = &*items_v671 == "";
+    let b_v676: Rc<str> = if v672 {
+        let v673: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from(""); } LIT.with(|lit| lit.clone()) };
+        v673
     } else {
-        let v483: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<nav class=\"toc\"><p>On this page</p><ol>"); } LIT.with(|lit| lit.clone()) };
-        let v484: Rc<str> = Rc::<str>::from(format!("{}{}", v483, v481));
-        let v485: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("</ol></nav>"); } LIT.with(|lit| lit.clone()) };
-        let v486: Rc<str> = Rc::<str>::from(format!("{}{}", v484, v485));
-        v486.clone()
+        let v675: Rc<str> = string_concat(&["<nav class=\"toc\"><p>On this page</p><ol>", &*items_v671, "</ol></nav>"]);
+        v675
     };
-    let v488: Rc<str> = Rc::<str>::from(format!("{}{}", v430, v487));
-    let v489: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("This post exercises the engine: every block kind appears at least once, and a test fails when one is missing."); } LIT.with(|lit| lit.clone()) };
-    let v490: Rc<str> = Rc::<str>::from(v489.replace(&*v1, &*v2));
-    let v491: Rc<str> = Rc::<str>::from(v490.replace(&*v4, &*v5));
-    let v492: Rc<str> = Rc::<str>::from(v491.replace(&*v7, &*v8));
-    let v493: Rc<str> = Rc::<str>::from(v492.replace(&*v10, &*v11));
-    let v495: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v41, v493)), v429));
-    let v496: i32 = 1i32;
-    let v497: Rc<str> = format_real_0(v496);
-    let v498: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<h2 id=\"section-"); } LIT.with(|lit| lit.clone()) };
-    let v500: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v498, v497)), v435));
-    let v501: Rc<str> = Rc::<str>::from(v437.replace(&*v1, &*v2));
-    let v502: Rc<str> = Rc::<str>::from(v501.replace(&*v4, &*v5));
-    let v503: Rc<str> = Rc::<str>::from(v502.replace(&*v7, &*v8));
-    let v504: Rc<str> = Rc::<str>::from(v503.replace(&*v10, &*v11));
-    let v505: Rc<str> = Rc::<str>::from(format!("{}{}", v500, v504));
-    let v506: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("</h2>"); } LIT.with(|lit| lit.clone()) };
-    let v507: Rc<str> = Rc::<str>::from(format!("{}{}", v505, v506));
-    let v508: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Paragraphs escape their text, so <tags> & ampersands print as written."); } LIT.with(|lit| lit.clone()) };
-    let v509: Rc<str> = Rc::<str>::from(v508.replace(&*v1, &*v2));
-    let v510: Rc<str> = Rc::<str>::from(v509.replace(&*v4, &*v5));
-    let v511: Rc<str> = Rc::<str>::from(v510.replace(&*v7, &*v8));
-    let v512: Rc<str> = Rc::<str>::from(v511.replace(&*v10, &*v11));
-    let v514: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v41, v512)), v429));
-    let v515: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("A note renders as an aside."); } LIT.with(|lit| lit.clone()) };
-    let v516: Rc<str> = Rc::<str>::from(v515.replace(&*v1, &*v2));
-    let v517: Rc<str> = Rc::<str>::from(v516.replace(&*v4, &*v5));
-    let v518: Rc<str> = Rc::<str>::from(v517.replace(&*v7, &*v8));
-    let v519: Rc<str> = Rc::<str>::from(v518.replace(&*v10, &*v11));
-    let v520: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<aside class=\"note\">"); } LIT.with(|lit| lit.clone()) };
-    let v521: Rc<str> = Rc::<str>::from(format!("{}{}", v520, v519));
-    let v522: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("</aside>"); } LIT.with(|lit| lit.clone()) };
-    let v523: Rc<str> = Rc::<str>::from(format!("{}{}", v521, v522));
-    let v524: i32 = 2i32;
-    let v525: Rc<str> = format_real_0(v524);
-    let v527: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v498, v525)), v435));
-    let v528: Rc<str> = Rc::<str>::from(v449.replace(&*v1, &*v2));
-    let v529: Rc<str> = Rc::<str>::from(v528.replace(&*v4, &*v5));
-    let v530: Rc<str> = Rc::<str>::from(v529.replace(&*v7, &*v8));
-    let v531: Rc<str> = Rc::<str>::from(v530.replace(&*v10, &*v11));
-    let v533: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v527, v531)), v506));
-    let v534: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("spiral"); } LIT.with(|lit| lit.clone()) };
-    let v535: Rc<str> = Rc::<str>::from(v534.replace(&*v1, &*v2));
-    let v536: Rc<str> = Rc::<str>::from(v535.replace(&*v4, &*v5));
-    let v537: Rc<str> = Rc::<str>::from(v536.replace(&*v7, &*v8));
-    let v538: Rc<str> = Rc::<str>::from(v537.replace(&*v10, &*v11));
-    let v539: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<pre><code class=\"language-"); } LIT.with(|lit| lit.clone()) };
-    let v541: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v539, v538)), v435));
-    let v542: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("inl twice f x = f (f x)\ntwice ((+) 1i32) 40i32"); } LIT.with(|lit| lit.clone()) };
-    let v543: Rc<str> = Rc::<str>::from(v542.replace(&*v1, &*v2));
-    let v544: Rc<str> = Rc::<str>::from(v543.replace(&*v4, &*v5));
-    let v545: Rc<str> = Rc::<str>::from(v544.replace(&*v7, &*v8));
-    let v546: Rc<str> = Rc::<str>::from(v545.replace(&*v10, &*v11));
-    let v547: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("</code></pre>"); } LIT.with(|lit| lit.clone()) };
-    let v549: Rc<str> = Rc::<str>::from(format!("{}{}", v541, Rc::<str>::from(format!("{}{}", v546, v547))));
-    let v550: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("pwsh scripts/build.ps1"); } LIT.with(|lit| lit.clone()) };
-    let v551: Rc<str> = Rc::<str>::from(v550.replace(&*v1, &*v2));
-    let v552: Rc<str> = Rc::<str>::from(v551.replace(&*v4, &*v5));
-    let v553: Rc<str> = Rc::<str>::from(v552.replace(&*v7, &*v8));
-    let v554: Rc<str> = Rc::<str>::from(v553.replace(&*v10, &*v11));
-    let v555: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<pre class=\"terminal\"><code><span class=\"prompt\">$ </span>"); } LIT.with(|lit| lit.clone()) };
-    let v556: Rc<str> = Rc::<str>::from(format!("{}{}", v555, v554));
-    let v557: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("\n"); } LIT.with(|lit| lit.clone()) };
-    let v558: Rc<str> = Rc::<str>::from(format!("{}{}", v556, v557));
-    let v559: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("BLOG-OK blog/engine"); } LIT.with(|lit| lit.clone()) };
-    let v560: Rc<str> = Rc::<str>::from(v559.replace(&*v1, &*v2));
-    let v561: Rc<str> = Rc::<str>::from(v560.replace(&*v4, &*v5));
-    let v562: Rc<str> = Rc::<str>::from(v561.replace(&*v7, &*v8));
-    let v563: Rc<str> = Rc::<str>::from(v562.replace(&*v10, &*v11));
-    let v565: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v558, v563)), v547));
-    let v566: i32 = 3i32;
-    let v567: Rc<str> = format_real_0(v566);
-    let v569: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v498, v567)), v435));
-    let v570: Rc<str> = Rc::<str>::from(v460.replace(&*v1, &*v2));
-    let v571: Rc<str> = Rc::<str>::from(v570.replace(&*v4, &*v5));
-    let v572: Rc<str> = Rc::<str>::from(v571.replace(&*v7, &*v8));
-    let v573: Rc<str> = Rc::<str>::from(v572.replace(&*v10, &*v11));
-    let v575: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v569, v573)), v506));
-    let v576: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("th"); } LIT.with(|lit| lit.clone()) };
-    let v578: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v4, v576)), v7));
-    let v579: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Block"); } LIT.with(|lit| lit.clone()) };
-    let v580: Rc<str> = Rc::<str>::from(v579.replace(&*v1, &*v2));
-    let v581: Rc<str> = Rc::<str>::from(v580.replace(&*v4, &*v5));
-    let v582: Rc<str> = Rc::<str>::from(v581.replace(&*v7, &*v8));
-    let v583: Rc<str> = Rc::<str>::from(v582.replace(&*v10, &*v11));
-    let v584: Rc<str> = Rc::<str>::from(format!("{}{}", v578, v583));
-    let v585: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("</"); } LIT.with(|lit| lit.clone()) };
-    let v588: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v584, v585)), v576)), v7));
-    let v590: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v4, v576)), v7));
-    let v591: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Renders as"); } LIT.with(|lit| lit.clone()) };
-    let v592: Rc<str> = Rc::<str>::from(v591.replace(&*v1, &*v2));
-    let v593: Rc<str> = Rc::<str>::from(v592.replace(&*v4, &*v5));
-    let v594: Rc<str> = Rc::<str>::from(v593.replace(&*v7, &*v8));
-    let v595: Rc<str> = Rc::<str>::from(v594.replace(&*v10, &*v11));
-    let v601: Rc<str> = Rc::<str>::from(format!("{}{}", v588, Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v590, v595)), v585)), v576)), v7)), v19))));
-    let v602: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<table><thead><tr>"); } LIT.with(|lit| lit.clone()) };
-    let v603: Rc<str> = Rc::<str>::from(format!("{}{}", v602, v601));
-    let v604: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("</tr></thead><tbody>"); } LIT.with(|lit| lit.clone()) };
-    let v605: Rc<str> = Rc::<str>::from(format!("{}{}", v603, v604));
-    let v606: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("td"); } LIT.with(|lit| lit.clone()) };
-    let v608: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v4, v606)), v7));
-    let v609: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Heading"); } LIT.with(|lit| lit.clone()) };
-    let v610: Rc<str> = Rc::<str>::from(v609.replace(&*v1, &*v2));
-    let v611: Rc<str> = Rc::<str>::from(v610.replace(&*v4, &*v5));
-    let v612: Rc<str> = Rc::<str>::from(v611.replace(&*v7, &*v8));
-    let v613: Rc<str> = Rc::<str>::from(v612.replace(&*v10, &*v11));
-    let v617: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v608, v613)), v585)), v606)), v7));
-    let v619: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v4, v606)), v7));
-    let v620: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("an h2 with a section anchor and a table of contents entry"); } LIT.with(|lit| lit.clone()) };
-    let v621: Rc<str> = Rc::<str>::from(v620.replace(&*v1, &*v2));
-    let v622: Rc<str> = Rc::<str>::from(v621.replace(&*v4, &*v5));
-    let v623: Rc<str> = Rc::<str>::from(v622.replace(&*v7, &*v8));
-    let v624: Rc<str> = Rc::<str>::from(v623.replace(&*v10, &*v11));
-    let v630: Rc<str> = Rc::<str>::from(format!("{}{}", v617, Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v619, v624)), v585)), v606)), v7)), v19))));
-    let v631: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<tr>"); } LIT.with(|lit| lit.clone()) };
-    let v632: Rc<str> = Rc::<str>::from(format!("{}{}", v631, v630));
-    let v633: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("</tr>"); } LIT.with(|lit| lit.clone()) };
-    let v634: Rc<str> = Rc::<str>::from(format!("{}{}", v632, v633));
-    let v636: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v4, v606)), v7));
-    let v637: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Table"); } LIT.with(|lit| lit.clone()) };
-    let v638: Rc<str> = Rc::<str>::from(v637.replace(&*v1, &*v2));
-    let v639: Rc<str> = Rc::<str>::from(v638.replace(&*v4, &*v5));
-    let v640: Rc<str> = Rc::<str>::from(v639.replace(&*v7, &*v8));
-    let v641: Rc<str> = Rc::<str>::from(v640.replace(&*v10, &*v11));
-    let v645: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v636, v641)), v585)), v606)), v7));
-    let v647: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v4, v606)), v7));
-    let v648: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("a table with a head row and escaped cells"); } LIT.with(|lit| lit.clone()) };
-    let v649: Rc<str> = Rc::<str>::from(v648.replace(&*v1, &*v2));
-    let v650: Rc<str> = Rc::<str>::from(v649.replace(&*v4, &*v5));
-    let v651: Rc<str> = Rc::<str>::from(v650.replace(&*v7, &*v8));
-    let v652: Rc<str> = Rc::<str>::from(v651.replace(&*v10, &*v11));
-    let v663: Rc<str> = Rc::<str>::from(format!("{}{}", v605, Rc::<str>::from(format!("{}{}", v634, Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v631, Rc::<str>::from(format!("{}{}", v645, Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v647, v652)), v585)), v606)), v7)), v19)))))), v633)), v19))))));
-    let v664: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("</tbody></table>"); } LIT.with(|lit| lit.clone()) };
-    let v665: Rc<str> = Rc::<str>::from(format!("{}{}", v663, v664));
-    let v666: i32 = 4i32;
-    let v667: Rc<str> = format_real_0(v666);
-    let v669: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v498, v667)), v435));
-    let v670: Rc<str> = Rc::<str>::from(v471.replace(&*v1, &*v2));
-    let v671: Rc<str> = Rc::<str>::from(v670.replace(&*v4, &*v5));
-    let v672: Rc<str> = Rc::<str>::from(v671.replace(&*v7, &*v8));
-    let v673: Rc<str> = Rc::<str>::from(v672.replace(&*v10, &*v11));
-    let v675: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v669, v673)), v506));
-    let v676: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Real posts live in the repositories they describe; this one only shows the machinery."); } LIT.with(|lit| lit.clone()) };
-    let v677: Rc<str> = Rc::<str>::from(v676.replace(&*v1, &*v2));
-    let v678: Rc<str> = Rc::<str>::from(v677.replace(&*v4, &*v5));
-    let v679: Rc<str> = Rc::<str>::from(v678.replace(&*v7, &*v8));
-    let v680: Rc<str> = Rc::<str>::from(v679.replace(&*v10, &*v11));
-    let v684: Rc<str> = Rc::<str>::from(format!("{}{}", v675, Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v41, v680)), v429)), v19))));
-    let v685: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("<hr class=\"section-rule\">"); } LIT.with(|lit| lit.clone()) };
-    let v696: Rc<str> = Rc::<str>::from(format!("{}{}", v488, Rc::<str>::from(format!("{}{}", v495, Rc::<str>::from(format!("{}{}", v507, Rc::<str>::from(format!("{}{}", v514, Rc::<str>::from(format!("{}{}", v523, Rc::<str>::from(format!("{}{}", v533, Rc::<str>::from(format!("{}{}", v549, Rc::<str>::from(format!("{}{}", v565, Rc::<str>::from(format!("{}{}", v575, Rc::<str>::from(format!("{}{}", v665, Rc::<str>::from(format!("{}{}", v685, v684))))))))))))))))))))));
-    let v697: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("</article>"); } LIT.with(|lit| lit.clone()) };
-    let v698: Rc<str> = Rc::<str>::from(format!("{}{}", v696, v697));
-    let v700: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v130, v131)), v133));
-    let v701: Rc<str> = Rc::<str>::from(v33.replace(&*v1, &*v2));
-    let v702: Rc<str> = Rc::<str>::from(v701.replace(&*v4, &*v5));
-    let v703: Rc<str> = Rc::<str>::from(v702.replace(&*v7, &*v8));
-    let v704: Rc<str> = Rc::<str>::from(v703.replace(&*v10, &*v11));
-    let v710: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v700, v704)), v141)), v143)), v145)), v698)), v148));
-    let v711: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("showcase-release/index.html"); } LIT.with(|lit| lit.clone()) };
-    let v712: Rc<str> = Rc::<str>::from(v111.replace(&*v1, &*v2));
-    let v713: Rc<str> = Rc::<str>::from(v712.replace(&*v4, &*v5));
-    let v714: Rc<str> = Rc::<str>::from(v713.replace(&*v7, &*v8));
-    let v715: Rc<str> = Rc::<str>::from(v714.replace(&*v10, &*v11));
-    let v718: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v410, v715)), v412)), v414));
-    let v719: Rc<str> = Rc::<str>::from(v416.replace(&*v1, &*v2));
-    let v720: Rc<str> = Rc::<str>::from(v719.replace(&*v4, &*v5));
-    let v721: Rc<str> = Rc::<str>::from(v720.replace(&*v7, &*v8));
-    let v722: Rc<str> = Rc::<str>::from(v721.replace(&*v10, &*v11));
-    let v724: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v718, v722)), v422));
-    let v725: Rc<str> = Rc::<str>::from(v0.replace(&*v1, &*v2));
-    let v726: Rc<str> = Rc::<str>::from(v725.replace(&*v4, &*v5));
-    let v727: Rc<str> = Rc::<str>::from(v726.replace(&*v7, &*v8));
-    let v728: Rc<str> = Rc::<str>::from(v727.replace(&*v10, &*v11));
-    let v731: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v724, v728)), v429)), v19));
-    let v732: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Release entries share the article layout and get a Release label in the index."); } LIT.with(|lit| lit.clone()) };
-    let v733: Rc<str> = Rc::<str>::from(v732.replace(&*v1, &*v2));
-    let v734: Rc<str> = Rc::<str>::from(v733.replace(&*v4, &*v5));
-    let v735: Rc<str> = Rc::<str>::from(v734.replace(&*v7, &*v8));
-    let v736: Rc<str> = Rc::<str>::from(v735.replace(&*v10, &*v11));
-    let v741: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v731, Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v41, v736)), v429)), v19)))), v697));
-    let v743: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v130, v131)), v133));
-    let v744: Rc<str> = Rc::<str>::from(v111.replace(&*v1, &*v2));
-    let v745: Rc<str> = Rc::<str>::from(v744.replace(&*v4, &*v5));
-    let v746: Rc<str> = Rc::<str>::from(v745.replace(&*v7, &*v8));
-    let v747: Rc<str> = Rc::<str>::from(v746.replace(&*v10, &*v11));
-    let v753: Rc<str> = Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", Rc::<str>::from(format!("{}{}", v743, v747)), v141)), v143)), v145)), v741)), v148));
-    let v754: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("dist"); } LIT.with(|lit| lit.clone()) };
-    let v755: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("index.html"); } LIT.with(|lit| lit.clone()) };
-    let v756: Rc<str> = method2(v754.clone(), v755.clone());
-    let mut v757: Option<Rc<str>> = directory_get_parent_4(v756.clone());
-    let v759: Rc<str> = v754.clone();
-    let v760: Rc<str> = v757.unwrap_or(v759);
-    let v762: Result<(), std::io::Error> = std::fs::create_dir_all(&*v760);
-    v762.unwrap();
-    std::fs::write(&*v756, &*v149).unwrap();
-    let v765: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("style.css"); } LIT.with(|lit| lit.clone()) };
-    let v766: Rc<str> = method2(v754.clone(), v765.clone());
-    let mut v767: Option<Rc<str>> = directory_get_parent_4(v766.clone());
-    let v769: Rc<str> = v754.clone();
-    let v770: Rc<str> = v767.unwrap_or(v769);
-    let v772: Result<(), std::io::Error> = std::fs::create_dir_all(&*v770);
-    v772.unwrap();
-    let v775: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from(":root { --ink: #1d1b2e; --paper: #faf8f2; --accent: #6b4fd8; --muted: #6f6a80; --rule: #e4dfd2; }\n* { box-sizing: border-box; }\nbody { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.65 system-ui, sans-serif; }\nheader { padding: 18px 24px; border-bottom: 1px solid var(--rule); }\nheader .home { color: var(--ink); font-weight: 700; text-decoration: none; }\nmain { max-width: 760px; margin: 0 auto; padding: 32px 24px 80px; }\n.tabs { display: flex; gap: 20px; margin-bottom: 28px; }\n.tabs a { color: var(--muted); text-decoration: none; }\n.featured { border: 1px solid var(--rule); border-radius: 12px; padding: 20px; margin-bottom: 36px; }\n.badge { color: var(--accent); font-size: 13px; font-weight: 700; text-transform: uppercase; }\n.year { font-size: 15px; color: var(--muted); border-bottom: 1px solid var(--rule); padding-bottom: 6px; }\nul { list-style: none; padding: 0; }\n.post time, .kind { color: var(--muted); font-size: 14px; margin-right: 12px; }\n.post a { color: var(--ink); font-weight: 600; }\n.post-title { font-size: 42px; line-height: 1.15; margin: 0 0 12px; padding-bottom: 14px; border-bottom: 4px solid var(--accent); }\n.byline { color: var(--muted); }\n.toc { border-left: 3px solid var(--rule); padding-left: 16px; margin: 28px 0; font-size: 15px; }\n.section-rule { border: 0; text-align: center; margin: 40px 0; }\n.section-rule::before { content: \"* * *\"; color: var(--muted); letter-spacing: 8px; }\npre { background: #16141f; color: #ece8f8; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 14px; }\n.terminal .prompt { color: var(--accent); }\ntable { border-collapse: collapse; width: 100%; margin: 20px 0; }\nth, td { border-bottom: 1px solid var(--rule); padding: 8px 10px; text-align: left; }\n.note { border-left: 4px solid #d8a14f; background: #fbf1df; padding: 12px 16px; border-radius: 4px; }"); } LIT.with(|lit| lit.clone()) };
-    std::fs::write(&*v766, &*v775).unwrap();
-    let v776: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("rss.xml"); } LIT.with(|lit| lit.clone()) };
-    let v777: Rc<str> = method2(v754.clone(), v776.clone());
-    let mut v778: Option<Rc<str>> = directory_get_parent_4(v777.clone());
-    let v780: Rc<str> = v754.clone();
-    let v781: Rc<str> = v778.unwrap_or(v780);
-    let v783: Result<(), std::io::Error> = std::fs::create_dir_all(&*v781);
-    v783.unwrap();
-    std::fs::write(&*v777, &*v243).unwrap();
-    let v786: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("articles/index.html"); } LIT.with(|lit| lit.clone()) };
-    let v787: Rc<str> = method2(v754.clone(), v786.clone());
-    let mut v788: Option<Rc<str>> = directory_get_parent_4(v787.clone());
-    let v790: Rc<str> = v754.clone();
-    let v791: Rc<str> = v788.unwrap_or(v790);
-    let v793: Result<(), std::io::Error> = std::fs::create_dir_all(&*v791);
-    v793.unwrap();
-    std::fs::write(&*v787, &*v323).unwrap();
-    let v796: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("releases/index.html"); } LIT.with(|lit| lit.clone()) };
-    let v797: Rc<str> = method2(v754.clone(), v796.clone());
-    let mut v798: Option<Rc<str>> = directory_get_parent_4(v797.clone());
-    let v800: Rc<str> = v754.clone();
-    let v801: Rc<str> = v798.unwrap_or(v800);
-    let v803: Result<(), std::io::Error> = std::fs::create_dir_all(&*v801);
-    v803.unwrap();
-    std::fs::write(&*v797, &*v403).unwrap();
-    let v806: Rc<str> = method2(v754.clone(), v405.clone());
-    let mut v807: Option<Rc<str>> = directory_get_parent_4(v806.clone());
-    let v809: Rc<str> = v754.clone();
-    let v810: Rc<str> = v807.unwrap_or(v809);
-    let v812: Result<(), std::io::Error> = std::fs::create_dir_all(&*v810);
-    v812.unwrap();
-    std::fs::write(&*v806, &*v710).unwrap();
-    let v815: Rc<str> = method2(v754.clone(), v711.clone());
-    let mut v816: Option<Rc<str>> = directory_get_parent_4(v815.clone());
-    let v818: Rc<str> = v754.clone();
-    let v819: Rc<str> = v816.unwrap_or(v818);
-    let v821: Result<(), std::io::Error> = std::fs::create_dir_all(&*v819);
-    v821.unwrap();
-    std::fs::write(&*v815, &*v753).unwrap();
+    let v678: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("This post exercises the engine: every block kind appears at least once, and a test fails when one is missing."); } LIT.with(|lit| lit.clone()) };
+    let v679: Rc<UH1> = Rc::new(UH1::UH1_Text(v678));
+    let v680: Rc<UH2> = { thread_local!{ static CASE: Rc<UH2> = Rc::new(UH2::UH2_Nil); } CASE.with(|case| case.clone()) };
+    let xs_v681: Rc<UH2> = Rc::new(UH2::UH2_Cons(v679, v680));
+    let m_v682: US0 = inlines_html_10(xs_v681);
+    let b_v683: Rc<str> = markup_text_7(m_v682);
+    let x_v686: i32 = 1i32;
+    let b_v687: Rc<str> = format_real_8(x_v686);
+    let v690: Rc<UH1> = Rc::new(UH1::UH1_Text(v624));
+    let v691: Rc<UH2> = { thread_local!{ static CASE: Rc<UH2> = Rc::new(UH2::UH2_Nil); } CASE.with(|case| case.clone()) };
+    let xs_v692: Rc<UH2> = Rc::new(UH2::UH2_Cons(v690, v691));
+    let m_v693: US0 = inlines_html_10(xs_v692);
+    let b_v694: Rc<str> = markup_text_7(m_v693);
+    let v697: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Paragraphs escape their text, so <tags> & ampersands print as written."); } LIT.with(|lit| lit.clone()) };
+    let v698: Rc<UH1> = Rc::new(UH1::UH1_Text(v697));
+    let v699: Rc<UH2> = { thread_local!{ static CASE: Rc<UH2> = Rc::new(UH2::UH2_Nil); } CASE.with(|case| case.clone()) };
+    let xs_v700: Rc<UH2> = Rc::new(UH2::UH2_Cons(v698, v699));
+    let m_v701: US0 = inlines_html_10(xs_v700);
+    let b_v702: Rc<str> = markup_text_7(m_v701);
+    let s_v705: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("A note renders as an aside."); } LIT.with(|lit| lit.clone()) };
+    let m_v706: US0 = escape_3(s_v705);
+    let b_v707: Rc<str> = markup_text_7(m_v706);
+    let x_v710: i32 = 2i32;
+    let b_v711: Rc<str> = format_real_8(x_v710);
+    let v714: Rc<UH1> = Rc::new(UH1::UH1_Text(v636));
+    let v715: Rc<UH2> = { thread_local!{ static CASE: Rc<UH2> = Rc::new(UH2::UH2_Nil); } CASE.with(|case| case.clone()) };
+    let xs_v716: Rc<UH2> = Rc::new(UH2::UH2_Cons(v714, v715));
+    let m_v717: US0 = inlines_html_10(xs_v716);
+    let b_v718: Rc<str> = markup_text_7(m_v717);
+    let s_v721: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("spiral"); } LIT.with(|lit| lit.clone()) };
+    let m_v722: US0 = escape_3(s_v721);
+    let b_v723: Rc<str> = markup_text_7(m_v722);
+    let acc_v726: Rc<RefCell<Vec<Rc<str>>>> = Rc::new(RefCell::new(Vec::new()));
+    let s_v727: i32 = 0i32;
+    let v728: i32 = method31(acc_v726.clone(), c, s_v727);
+    let backend_v729: Rc<Vec<Rc<str>>> = Rc::new(acc_v726.borrow().clone());
+    let items_v730: Rc<RefCell<Vec<Rc<str>>>> = SpiralArray::sa_from_vec((backend_v729).as_ref().clone());
+    let s_v731: Rc<str> = Rc::<str>::from((*items_v730.borrow()).join(&*separator_v0));
+    let m_v732: US0 = escape_3(s_v731);
+    let a_v733: Rc<str> = markup_text_7(m_v732);
+    let s_v736: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("pwsh scripts/build.ps1"); } LIT.with(|lit| lit.clone()) };
+    let m_v737: US0 = escape_3(s_v736);
+    let b_v738: Rc<str> = markup_text_7(m_v737);
+    let s_v741: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("BLOG-OK blog/engine"); } LIT.with(|lit| lit.clone()) };
+    let m_v742: US0 = escape_3(s_v741);
+    let b_v743: Rc<str> = markup_text_7(m_v742);
+    let x_v746: i32 = 3i32;
+    let b_v747: Rc<str> = format_real_8(x_v746);
+    let v750: Rc<UH1> = Rc::new(UH1::UH1_Text(v648));
+    let v751: Rc<UH2> = { thread_local!{ static CASE: Rc<UH2> = Rc::new(UH2::UH2_Nil); } CASE.with(|case| case.clone()) };
+    let xs_v752: Rc<UH2> = Rc::new(UH2::UH2_Cons(v750, v751));
+    let m_v753: US0 = inlines_html_10(xs_v752);
+    let b_v754: Rc<str> = markup_text_7(m_v753);
+    let v757: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Block"); } LIT.with(|lit| lit.clone()) };
+    let v758: Rc<UH1> = Rc::new(UH1::UH1_Text(v757));
+    let v759: Rc<UH2> = { thread_local!{ static CASE: Rc<UH2> = Rc::new(UH2::UH2_Nil); } CASE.with(|case| case.clone()) };
+    let xs_v760: Rc<UH2> = Rc::new(UH2::UH2_Cons(v758, v759));
+    let m_v761: US0 = inlines_html_10(xs_v760);
+    let b_v762: Rc<str> = markup_text_7(m_v761);
+    let v767: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Renders as"); } LIT.with(|lit| lit.clone()) };
+    let v768: Rc<UH1> = Rc::new(UH1::UH1_Text(v767));
+    let v769: Rc<UH2> = { thread_local!{ static CASE: Rc<UH2> = Rc::new(UH2::UH2_Nil); } CASE.with(|case| case.clone()) };
+    let xs_v770: Rc<UH2> = Rc::new(UH2::UH2_Cons(v768, v769));
+    let m_v771: US0 = inlines_html_10(xs_v770);
+    let b_v772: Rc<str> = markup_text_7(m_v771);
+    let v781: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Heading"); } LIT.with(|lit| lit.clone()) };
+    let v782: Rc<UH1> = Rc::new(UH1::UH1_Text(v781));
+    let v783: Rc<UH2> = { thread_local!{ static CASE: Rc<UH2> = Rc::new(UH2::UH2_Nil); } CASE.with(|case| case.clone()) };
+    let xs_v784: Rc<UH2> = Rc::new(UH2::UH2_Cons(v782, v783));
+    let m_v785: US0 = inlines_html_10(xs_v784);
+    let b_v786: Rc<str> = markup_text_7(m_v785);
+    let v791: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("an h2 with a section anchor and a table of contents entry"); } LIT.with(|lit| lit.clone()) };
+    let v792: Rc<UH1> = Rc::new(UH1::UH1_Text(v791));
+    let v793: Rc<UH2> = { thread_local!{ static CASE: Rc<UH2> = Rc::new(UH2::UH2_Nil); } CASE.with(|case| case.clone()) };
+    let xs_v794: Rc<UH2> = Rc::new(UH2::UH2_Cons(v792, v793));
+    let m_v795: US0 = inlines_html_10(xs_v794);
+    let b_v796: Rc<str> = markup_text_7(m_v795);
+    let v805: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Table"); } LIT.with(|lit| lit.clone()) };
+    let v806: Rc<UH1> = Rc::new(UH1::UH1_Text(v805));
+    let v807: Rc<UH2> = { thread_local!{ static CASE: Rc<UH2> = Rc::new(UH2::UH2_Nil); } CASE.with(|case| case.clone()) };
+    let xs_v808: Rc<UH2> = Rc::new(UH2::UH2_Cons(v806, v807));
+    let m_v809: US0 = inlines_html_10(xs_v808);
+    let b_v810: Rc<str> = markup_text_7(m_v809);
+    let v815: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("a table with a head row and escaped cells"); } LIT.with(|lit| lit.clone()) };
+    let v816: Rc<UH1> = Rc::new(UH1::UH1_Text(v815));
+    let v817: Rc<UH2> = { thread_local!{ static CASE: Rc<UH2> = Rc::new(UH2::UH2_Nil); } CASE.with(|case| case.clone()) };
+    let xs_v818: Rc<UH2> = Rc::new(UH2::UH2_Cons(v816, v817));
+    let m_v819: US0 = inlines_html_10(xs_v818);
+    let b_v820: Rc<str> = markup_text_7(m_v819);
+    let x_v833: i32 = 4i32;
+    let b_v834: Rc<str> = format_real_8(x_v833);
+    let v837: Rc<UH1> = Rc::new(UH1::UH1_Text(v660));
+    let v838: Rc<UH2> = { thread_local!{ static CASE: Rc<UH2> = Rc::new(UH2::UH2_Nil); } CASE.with(|case| case.clone()) };
+    let xs_v839: Rc<UH2> = Rc::new(UH2::UH2_Cons(v837, v838));
+    let m_v840: US0 = inlines_html_10(xs_v839);
+    let b_v841: Rc<str> = markup_text_7(m_v840);
+    let v844: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Real posts live in the repositories they describe; this one only shows the machinery."); } LIT.with(|lit| lit.clone()) };
+    let v845: Rc<UH1> = Rc::new(UH1::UH1_Text(v844));
+    let v846: Rc<UH2> = { thread_local!{ static CASE: Rc<UH2> = Rc::new(UH2::UH2_Nil); } CASE.with(|case| case.clone()) };
+    let xs_v847: Rc<UH2> = Rc::new(UH2::UH2_Cons(v845, v846));
+    let m_v848: US0 = inlines_html_10(xs_v847);
+    let b_v849: Rc<str> = markup_text_7(m_v848);
+    let m_v866: US0 = escape_3(s_v19.clone());
+    let b_v867: Rc<str> = markup_text_7(m_v866);
+    let s_v870: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("https://i574n.github.io/blog/showcase/"); } LIT.with(|lit| lit.clone()) };
+    let m_v871: US0 = escape_3(s_v870);
+    let canonical_v872: Rc<str> = markup_text_7(m_v871);
+    let m_v873: US0 = escape_3(s_v25.clone());
+    let b_v874: Rc<str> = markup_text_7(m_v873);
+    let m_v883: US0 = escape_3(s_v19);
+    let b_v884: Rc<str> = markup_text_7(m_v883);
+    let m_v888: US0 = escape_3(s_v25);
+    let b_v889: Rc<str> = markup_text_7(m_v888);
+    let a_v892: Rc<str> = string_concat(&["<meta name=\"description\" content=\"", &*b_v874, "\"><link rel=\"canonical\" href=\"", &*canonical_v872, "\"><link rel=\"alternate\" type=\"application/rss+xml\" title=\"Spiral Blog\" href=\"/blog/rss.xml\"><meta property=\"og:title\" content=\"", &*b_v884, "\"><meta property=\"og:description\" content=\"", &*b_v889, "\">"]);
+    let m_v893: US0 = escape_3(canonical_v872);
+    let b_v894: Rc<str> = markup_text_7(m_v893);
+    let s_v898: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("article"); } LIT.with(|lit| lit.clone()) };
+    let m_v899: US0 = escape_3(s_v898.clone());
+    let b_v900: Rc<str> = markup_text_7(m_v899);
+    let backend_v912: Rc<str> = string_concat(&["<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>", &*b_v867, "</title>", &*a_v892, "<meta property=\"og:url\" content=\"", &*b_v894, "\"><meta property=\"og:type\" content=\"", &*b_v900, "\"><link rel=\"stylesheet\" href=\"/blog/style.css\"></head><body><header><a class=\"home\" href=\"/blog/\">Spiral Blog</a></header><main>", &*a_v619, &*b_v676, "<p>", &*b_v683, "</p><h2 id=\"section-", &*b_v687, "\">", &*b_v694, "</h2><p>", &*b_v702, "</p><aside class=\"note\">", &*b_v707, "</aside><h2 id=\"section-", &*b_v711, "\">", &*b_v718, "</h2><pre><code class=\"language-", &*b_v723, "\">", &*a_v733, "</code></pre><pre class=\"terminal\"><code><span class=\"prompt\">$ </span>", &*b_v738, "\n", &*b_v743, "</code></pre><h2 id=\"section-", &*b_v747, "\">", &*b_v754, "</h2><table><thead><tr><th>", &*b_v762, "</th><th>", &*b_v772, "</th></tr></thead><tbody><tr><td>", &*b_v786, "</td><td>", &*b_v796, "</td></tr><tr><td>", &*b_v810, "</td><td>", &*b_v820, "</td></tr></tbody></table><hr class=\"section-rule\"><h2 id=\"section-", &*b_v834, "\">", &*b_v841, "</h2><p>", &*b_v849, "</p></article></main></body></html>"]);
+    let m_v913: US0 = escape_3(s_v70.clone());
+    let b_v914: Rc<str> = markup_text_7(m_v913);
+    let m_v918: US0 = escape_3(s_v611);
+    let b_v919: Rc<str> = markup_text_7(m_v918);
+    let m_v922: US0 = escape_3(s_v4);
+    let b_v923: Rc<str> = markup_text_7(m_v922);
+    let v927: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("Release entries share the article layout and get a Release label in the index."); } LIT.with(|lit| lit.clone()) };
+    let v928: Rc<UH1> = Rc::new(UH1::UH1_Text(v927));
+    let v929: Rc<UH2> = { thread_local!{ static CASE: Rc<UH2> = Rc::new(UH2::UH2_Nil); } CASE.with(|case| case.clone()) };
+    let xs_v930: Rc<UH2> = Rc::new(UH2::UH2_Cons(v928, v929));
+    let m_v931: US0 = inlines_html_10(xs_v930);
+    let b_v932: Rc<str> = markup_text_7(m_v931);
+    let m_v938: US0 = escape_3(s_v70.clone());
+    let b_v939: Rc<str> = markup_text_7(m_v938);
+    let s_v942: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("https://i574n.github.io/blog/showcase-release/"); } LIT.with(|lit| lit.clone()) };
+    let m_v943: US0 = escape_3(s_v942);
+    let canonical_v944: Rc<str> = markup_text_7(m_v943);
+    let m_v945: US0 = escape_3(s_v76.clone());
+    let b_v946: Rc<str> = markup_text_7(m_v945);
+    let m_v955: US0 = escape_3(s_v70);
+    let b_v956: Rc<str> = markup_text_7(m_v955);
+    let m_v960: US0 = escape_3(s_v76);
+    let b_v961: Rc<str> = markup_text_7(m_v960);
+    let a_v964: Rc<str> = string_concat(&["<meta name=\"description\" content=\"", &*b_v946, "\"><link rel=\"canonical\" href=\"", &*canonical_v944, "\"><link rel=\"alternate\" type=\"application/rss+xml\" title=\"Spiral Blog\" href=\"/blog/rss.xml\"><meta property=\"og:title\" content=\"", &*b_v956, "\"><meta property=\"og:description\" content=\"", &*b_v961, "\">"]);
+    let m_v965: US0 = escape_3(canonical_v944);
+    let b_v966: Rc<str> = markup_text_7(m_v965);
+    let m_v970: US0 = escape_3(s_v898);
+    let b_v971: Rc<str> = markup_text_7(m_v970);
+    let backend_v983: Rc<str> = string_concat(&["<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>", &*b_v939, "</title>", &*a_v964, "<meta property=\"og:url\" content=\"", &*b_v966, "\"><meta property=\"og:type\" content=\"", &*b_v971, "\"><link rel=\"stylesheet\" href=\"/blog/style.css\"></head><body><header><a class=\"home\" href=\"/blog/\">Spiral Blog</a></header><main><article><h1 class=\"post-title\">", &*b_v914, "</h1><p class=\"byline\">", &*b_v919, " &middot; ", &*b_v923, "</p><p>", &*b_v932, "</p></article></main></body></html>"]);
+    let a_v984: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("dist"); } LIT.with(|lit| lit.clone()) };
+    let b_v985: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("index.html"); } LIT.with(|lit| lit.clone()) };
+    let target_v986: Rc<str> = method32(a_v984.clone(), b_v985);
+    let mut backend_v987: Option<Rc<str>> = directory_get_parent_34(target_v986.clone());
+    let value_v989: Rc<str> = a_v984.clone();
+    let v990: Rc<str> = backend_v987.unwrap_or(value_v989);
+    let v992: Result<(), std::io::Error> = std::fs::create_dir_all(&*v990);
+    v992.unwrap();
+    std::fs::write(&*target_v986, &*index_page).unwrap();
+    let b_v995: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("style.css"); } LIT.with(|lit| lit.clone()) };
+    let target_v996: Rc<str> = method32(a_v984.clone(), b_v995);
+    let mut backend_v997: Option<Rc<str>> = directory_get_parent_34(target_v996.clone());
+    let value_v999: Rc<str> = a_v984.clone();
+    let v1000: Rc<str> = backend_v997.unwrap_or(value_v999);
+    let v1002: Result<(), std::io::Error> = std::fs::create_dir_all(&*v1000);
+    v1002.unwrap();
+    std::fs::write(&*target_v996, &*stylesheet).unwrap();
+    let b_v1005: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("rss.xml"); } LIT.with(|lit| lit.clone()) };
+    let target_v1006: Rc<str> = method32(a_v984.clone(), b_v1005);
+    let mut backend_v1007: Option<Rc<str>> = directory_get_parent_34(target_v1006.clone());
+    let value_v1009: Rc<str> = a_v984.clone();
+    let v1010: Rc<str> = backend_v1007.unwrap_or(value_v1009);
+    let v1012: Result<(), std::io::Error> = std::fs::create_dir_all(&*v1010);
+    v1012.unwrap();
+    std::fs::write(&*target_v1006, &*feed).unwrap();
+    let b_v1015: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("articles/index.html"); } LIT.with(|lit| lit.clone()) };
+    let target_v1016: Rc<str> = method32(a_v984.clone(), b_v1015);
+    let mut backend_v1017: Option<Rc<str>> = directory_get_parent_34(target_v1016.clone());
+    let value_v1019: Rc<str> = a_v984.clone();
+    let v1020: Rc<str> = backend_v1017.unwrap_or(value_v1019);
+    let v1022: Result<(), std::io::Error> = std::fs::create_dir_all(&*v1020);
+    v1022.unwrap();
+    std::fs::write(&*target_v1016, &*articles_page).unwrap();
+    let b_v1025: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("releases/index.html"); } LIT.with(|lit| lit.clone()) };
+    let target_v1026: Rc<str> = method32(a_v984.clone(), b_v1025);
+    let mut backend_v1027: Option<Rc<str>> = directory_get_parent_34(target_v1026.clone());
+    let value_v1029: Rc<str> = a_v984.clone();
+    let v1030: Rc<str> = backend_v1027.unwrap_or(value_v1029);
+    let v1032: Result<(), std::io::Error> = std::fs::create_dir_all(&*v1030);
+    v1032.unwrap();
+    std::fs::write(&*target_v1026, &*releases_page).unwrap();
+    let b_v1035: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("showcase/index.html"); } LIT.with(|lit| lit.clone()) };
+    let target_v1036: Rc<str> = method32(a_v984.clone(), b_v1035);
+    let mut backend_v1037: Option<Rc<str>> = directory_get_parent_34(target_v1036.clone());
+    let value_v1039: Rc<str> = a_v984.clone();
+    let v1040: Rc<str> = backend_v1037.unwrap_or(value_v1039);
+    let v1042: Result<(), std::io::Error> = std::fs::create_dir_all(&*v1040);
+    v1042.unwrap();
+    std::fs::write(&*target_v1036, &*backend_v912).unwrap();
+    let b_v1045: Rc<str> = { thread_local!{ static LIT: Rc<str> = Rc::<str>::from("showcase-release/index.html"); } LIT.with(|lit| lit.clone()) };
+    let target_v1046: Rc<str> = method32(a_v984.clone(), b_v1045);
+    let mut backend_v1047: Option<Rc<str>> = directory_get_parent_34(target_v1046.clone());
+    let value_v1049: Rc<str> = a_v984;
+    let v1050: Rc<str> = backend_v1047.unwrap_or(value_v1049);
+    let v1052: Result<(), std::io::Error> = std::fs::create_dir_all(&*v1050);
+    v1052.unwrap();
+    std::fs::write(&*target_v1046, &*backend_v983).unwrap();
     0i32
 }
 fn main() { #[cfg(target_arch = "wasm32")] { spiral_main(); return; }

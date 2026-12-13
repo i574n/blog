@@ -8,7 +8,7 @@ function Read-Page([string] $relative) { $p = Join-Path $Dist $relative; if (Tes
 
 $entries = foreach ($post in Get-ChildItem (Join-Path $BlogRoot 'posts') -Filter *.spi -File) {
     $text = [IO.File]::ReadAllText($post.FullName)
-    foreach ($m in [regex]::Matches($text, '(?s)slug = "([^"]+)".*?title = "([^"]+)".*?kind = page\.(\w+)')) {
+    foreach ($m in [regex]::Matches($text, '(?s)slug = "([^"]+)".*?title = "([^"]+)".*?kind = page(?:\.|::)(\w+)')) {
         [pscustomobject]@{ Slug = $m.Groups[1].Value; Title = $m.Groups[2].Value; Kind = $m.Groups[3].Value; Post = $post.Name }
     }
 }

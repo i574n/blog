@@ -22,6 +22,7 @@ function Invoke-SpiralTests([Parameter(Mandatory)] [string] $PackageDir, [Parame
     try {
         foreach ($module in $Modules) {
             $runner = @('', 'spi/' | ForEach-Object { Join-Path ($env:SPIRAL_CELLS_ROOT ? $env:SPIRAL_CELLS_ROOT : ((Test-Path ($cellsBesideRig = Join-Path $SpiralRoot '../rig/apps/cells')) ? $cellsBesideRig : (Join-Path $SpiralRoot 'apps/cells'))) "${_}run_grimoire.ps1" } | Where-Object { Test-Path $_ } | Select-Object -First 1 -OutVariable cellsRunner)[0]
+            if (-not $runner) { throw "no cells runner (run_grimoire.ps1) under SPIRAL_CELLS_ROOT, rig/apps/cells or spiral/apps/cells beside ${SpiralRoot}: run pwsh scripts/init.ps1 to clone rig" }
             $ok = $true
             try { { pwsh -NoProfile -File $runner --path (Join-Path $PackageDir "$module.spi") --output-path (Join-Path $notebooks "$($module -replace '/', '_').spi.ipynb") --no-html --livemd } | Invoke-Block } catch { $ok = $false }
             if ($LASTEXITCODE) { $ok = $false }
